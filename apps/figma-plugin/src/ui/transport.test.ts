@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { JSON_CONTENT_TYPE, ROUTES } from '@figma-drop/export-contract';
+import { JSON_CONTENT_TYPE, RECEIVER_IDENTITY_TEXT, ROUTES } from '@figma-drop/export-contract';
 import type { ExportPayload } from '@figma-drop/export-contract/parser';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { probeReceiver, sendExport } from './transport.ts';
@@ -34,6 +34,11 @@ async function receiver(reply: (response: ServerResponse) => void) {
   const { port } = listening.address() as AddressInfo;
   return { baseUrl: `http://127.0.0.1:${port}`, received };
 }
+
+const text = (status: number, body: string) => (response: ServerResponse) => {
+  response.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
+  response.end(body);
+};
 
 const json = (status: number, body: unknown) => (response: ServerResponse) => {
   response.writeHead(status, { 'Content-Type': 'application/json' });
@@ -158,13 +163,19 @@ describe('sendExport', () => {
 });
 
 describe('probeReceiver', () => {
-  it('reads the health route and treats any 2xx as online', async () => {
-    const { baseUrl, received } = await receiver((response) => {
-      response.writeHead(204);
-      response.end();
-    });
+  it('reads the health route and reports online when figma-drop answers', async () => {
+    const { baseUrl, received } = await receiver(text(200, RECEIVER_IDENTITY_TEXT));
     expect(await probeReceiver({ baseUrl })).toBe('online');
     expect(received[0]).toMatchObject({ method: 'GET', url: ROUTES.health });
+  });
+
+  it.each([
+    ['another server', text(200, 'figma-export server is running')],
+    ['an empty 204', text(204, '')],
+    ['our text with extra content', text(200, `${RECEIVER_IDENTITY_TEXT}more`)],
+  ])('reports foreign when %s answers with a 2xx', async (_name, reply) => {
+    const { baseUrl } = await receiver(reply);
+    expect(await probeReceiver({ baseUrl })).toBe('foreign');
   });
 
   it('reports a non-2xx as offline', async () => {

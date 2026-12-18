@@ -7,7 +7,12 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { JSON_CONTENT_TYPE, PLUGIN_ORIGIN, ROUTES } from '@figma-drop/export-contract';
+import {
+  JSON_CONTENT_TYPE,
+  PLUGIN_ORIGIN,
+  RECEIVER_IDENTITY_TEXT,
+  ROUTES,
+} from '@figma-drop/export-contract';
 import {
   classifyFileIdentity,
   type ExportPayload,
@@ -47,6 +52,8 @@ export const refused = (status: number, error: string): Reply => ({
 export class SyntheticReceiver {
   port = 0;
   reply: (post: ReceivedExport) => Reply = saved;
+  /** Set to other text to stand in for another server holding the port. */
+  identity = RECEIVER_IDENTITY_TEXT;
   requests: ReceivedRequest[] = [];
   exports: ReceivedExport[] = [];
   maxPostsInFlight = 0;
@@ -161,7 +168,7 @@ export class SyntheticReceiver {
       await this.#handleExport(received, response);
       return;
     }
-    response.writeHead(200, { 'Content-Type': 'text/plain' }).end('synthetic receiver');
+    response.writeHead(200, { 'Content-Type': 'text/plain' }).end(this.identity);
   }
 
   async #handleExport(received: ReceivedRequest, response: ServerResponse) {
