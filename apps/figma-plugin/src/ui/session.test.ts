@@ -57,7 +57,6 @@ function harness(options: {
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-// Each call takes the next result, and the last one repeats.
 function probes(...results: Promise<ReceiverProbe>[]): () => Promise<ReceiverProbe> {
   let calls = 0;
   return () => results[Math.min(calls++, results.length - 1)] ?? Promise.resolve('online');

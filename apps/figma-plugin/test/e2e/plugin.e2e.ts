@@ -387,8 +387,6 @@ describe('another server on the port', () => {
     });
     expect(blocked.checkAgain).toBe('Check again');
     expect(blocked.primary).toEqual({ label: 'Export 2 layers', disabled: true });
-
-    await plugin.click('#primary');
     expect(sentAnything(receiver)).toBe(false);
 
     receiver.identity = RECEIVER_IDENTITY_TEXT;

@@ -30,13 +30,14 @@ You import the manifest once. After a rebuild, close the plugin and run it again
 
 ## What each state means
 
-The line at the top of the panel reports the receiver. Export stays available in every receiver state, because the POST is the real test.
+The line at the top of the panel reports the receiver. Every export run calls `GET /` first, and the reply must be figma-drop's own text. Export stays available while figma-drop is not answering, because the POST is the real test. It is disabled while another app holds the port, because that app would receive every export.
 
-| Receiver line               | Meaning                                | What to do                                                         |
-| --------------------------- | -------------------------------------- | ------------------------------------------------------------------ |
-| Looking for figma-drop      | The plugin is calling `GET /`.         | Wait.                                                              |
-| figma-drop is ready         | The last call or export got an answer. | Export.                                                            |
-| figma-drop is not answering | Nothing answered on port 3579.         | Open figma-drop, turn its receiver on, then click **Check again**. |
+| Receiver line                  | Meaning                                                | What to do                                                         |
+| ------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| Looking for figma-drop         | The plugin is calling `GET /`.                         | Wait.                                                              |
+| figma-drop is ready            | figma-drop answered the last call, or saved an export. | Export.                                                            |
+| figma-drop is not answering    | Nothing answered on port 3579.                         | Open figma-drop, turn its receiver on, then click **Check again**. |
+| Another app is using port 3579 | Something other than figma-drop answered on port 3579. | Quit that app, open figma-drop, then click **Check again**.        |
 
 A note appears when Figma gives no file key. The export still saves, but it goes to Unidentified in figma-drop and joins no project.
 

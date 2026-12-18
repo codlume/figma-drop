@@ -52,7 +52,6 @@ export const refused = (status: number, error: string): Reply => ({
 export class SyntheticReceiver {
   port = 0;
   reply: (post: ReceivedExport) => Reply = saved;
-  /** Set to other text to stand in for another server holding the port. */
   identity = RECEIVER_IDENTITY_TEXT;
   requests: ReceivedRequest[] = [];
   exports: ReceivedExport[] = [];

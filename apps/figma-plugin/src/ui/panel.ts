@@ -49,6 +49,11 @@ const RECEIVER_VIEW: Record<ReceiverStatus, PanelView['receiver']> = {
     text: 'figma-drop is not answering',
     hint: 'Open figma-drop and turn its receiver on.',
   },
+  foreign: {
+    status: 'foreign',
+    text: `Another app is using port ${RECEIVER_PORT}`,
+    hint: 'Quit it, then open figma-drop.',
+  },
 };
 
 function describeFailure(reason: FailureReason): string {
@@ -158,6 +163,10 @@ function describeAction(run: Run, selection: Selection | null): PanelView['prima
   return exportAction(selection);
 }
 
+function gate(primary: PanelView['primary'], receiver: ReceiverStatus): PanelView['primary'] {
+  return receiver === 'foreign' ? { ...primary, action: null } : primary;
+}
+
 export function describePanel({ selection, receiver, run }: Panel): PanelView {
   const hasTargets = (selection?.targets.length ?? 0) > 0;
   return {
@@ -169,7 +178,7 @@ export function describePanel({ selection, receiver, run }: Panel): PanelView {
         : null,
     rows: run.phase === 'idle' ? [] : run.items.map(describeRow),
     notice: run.phase === 'finished' ? describeOutcome(run.items) : null,
-    primary: describeAction(run, selection),
+    primary: gate(describeAction(run, selection), receiver),
     canDismiss: retryableCount(run) > 0,
   };
 }
