@@ -1,7 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 
-import { MAX_BODY_BYTES, REPLY_DEADLINE_MS } from '@figma-drop/export-contract';
+import {
+  MAX_BODY_BYTES,
+  RECEIVER_IDENTITY_TEXT,
+  REPLY_DEADLINE_MS,
+} from '@figma-drop/export-contract';
 import { parseOpenRequest } from '@figma-drop/export-contract/parser';
 import type { OpenReply, SyncSuccess } from '@figma-drop/export-contract/parser';
 import { Data, Effect, Fiber, Match } from 'effect';
@@ -87,7 +91,7 @@ export function createReceiverHandler(options: ReceiverHandlerOptions): Receiver
     }
     switch (outcome.route) {
       case 'health':
-        return responder.send(200, TEXT_HEADERS, 'figma-drop receiver\n');
+        return responder.send(200, TEXT_HEADERS, RECEIVER_IDENTITY_TEXT);
       case 'pickFolder':
         return responder.reject('pickFolderUnsupported');
       case 'open':

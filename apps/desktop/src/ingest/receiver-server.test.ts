@@ -4,6 +4,7 @@ import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+import { RECEIVER_IDENTITY_TEXT } from '@figma-drop/export-contract';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { CommitResult } from '../shared/integration';
@@ -681,6 +682,7 @@ describe('guards', () => {
     expect(bare.headers['access-control-allow-origin']).toBeUndefined();
     const probe = await request({ port, path: '/', headers: { Origin: 'null' } });
     expect(probe.status).toBe(200);
+    expect(probe.body).toBe(RECEIVER_IDENTITY_TEXT);
     expectCors(probe);
   });
 
