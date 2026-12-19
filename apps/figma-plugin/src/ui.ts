@@ -12,8 +12,8 @@ const session = createSession({
 });
 
 const render = createView({
-  export: session.exportSelection,
-  retry: session.retry,
+  export: () => void session.exportSelection(),
+  retry: () => void session.retry(),
   dismiss: session.dismiss,
   checkReceiver: () => void session.checkReceiver(),
 });

@@ -72,6 +72,21 @@ describe('receiver status', () => {
     expect(view.primary.action).toBe('export');
   });
 
+  it('names the port, says how to recover, and disables Export when another server holds it', () => {
+    const view = describePanel(panel({ receiver: 'foreign' }));
+    expect(view.receiver.text).toBe('Another app is using port 3579');
+    expect(view.receiver.hint).toBe('Quit it, then open figma-drop.');
+    expect(view.primary).toEqual({ label: 'Export layer', action: null });
+  });
+
+  it('disables Retry while another server holds the port', () => {
+    const view = describePanel({
+      ...finished(failed('a', { kind: 'unreachable' })),
+      receiver: 'foreign',
+    });
+    expect(view.primary).toEqual({ label: 'Retry 1 layer', action: null });
+  });
+
   it('says ready only when online', () => {
     expect(describePanel(panel()).receiver.text).toBe('figma-drop is ready');
     expect(describePanel(panel({ receiver: 'checking' })).receiver.text).not.toContain('ready');

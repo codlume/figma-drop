@@ -1,5 +1,6 @@
 import {
   JSON_CONTENT_TYPE,
+  RECEIVER_IDENTITY_TEXT,
   RECEIVER_ORIGIN,
   REPLY_DEADLINE_MS,
   ROUTES,
@@ -15,7 +16,7 @@ export type SendOutcome =
   // The receiver may have committed. A retry converges on the same entry.
   | { kind: 'timed-out' };
 
-export type ReceiverProbe = 'online' | 'offline';
+export type ReceiverProbe = 'online' | 'offline' | 'foreign';
 
 export type TransportDeps = {
   baseUrl?: string;
@@ -71,7 +72,8 @@ export async function probeReceiver(deps: TransportDeps = {}): Promise<ReceiverP
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    return response.ok ? 'online' : 'offline';
+    if (!response.ok) return 'offline';
+    return (await response.text()) === RECEIVER_IDENTITY_TEXT ? 'online' : 'foreign';
   } catch {
     return 'offline';
   }

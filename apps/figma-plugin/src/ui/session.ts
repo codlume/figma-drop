@@ -24,11 +24,11 @@ export type SessionDeps = {
 function receiverAfter(outcome: SendOutcome, status: ReceiverStatus): ReceiverStatus {
   switch (outcome.kind) {
     case 'saved':
-    case 'rejected':
-    case 'bad-reply':
       return 'online';
     case 'unreachable':
       return 'offline';
+    case 'rejected':
+    case 'bad-reply':
     case 'timed-out':
       return status;
   }
@@ -37,6 +37,7 @@ function receiverAfter(outcome: SendOutcome, status: ReceiverStatus): ReceiverSt
 export function createSession(deps: SessionDeps) {
   let panel: Panel = { selection: null, receiver: 'checking', run: { phase: 'idle' } };
   let latestReceiverReport = 0;
+  let starting = false;
 
   function update(change: Partial<Panel>) {
     panel = { ...panel, ...change };
@@ -52,12 +53,25 @@ export function createSession(deps: SessionDeps) {
     }
   }
 
-  async function checkReceiver() {
+  async function probe(): Promise<ReceiverProbe> {
     latestReceiverReport += 1;
     const report = latestReceiverReport;
-    update({ receiver: 'checking' });
     const receiver = await deps.probeReceiver();
     if (report === latestReceiverReport) update({ receiver });
+    return receiver;
+  }
+
+  async function checkReceiver() {
+    update({ receiver: 'checking' });
+    await probe();
+  }
+
+  async function startRun(event: RunEvent) {
+    if (starting || panel.run.phase === 'running') return;
+    starting = true;
+    const receiver = await probe();
+    starting = false;
+    if (receiver !== 'foreign') apply(event);
   }
 
   async function deliver(nodeId: string, raw: RawExport) {
@@ -84,10 +98,10 @@ export function createSession(deps: SessionDeps) {
     },
     checkReceiver,
     exportSelection() {
-      apply({ type: 'started', targets: panel.selection?.targets ?? [] });
+      return startRun({ type: 'started', targets: panel.selection?.targets ?? [] });
     },
     retry() {
-      apply({ type: 'retried' });
+      return startRun({ type: 'retried' });
     },
     dismiss() {
       apply({ type: 'dismissed' });

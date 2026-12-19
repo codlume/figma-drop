@@ -75,7 +75,7 @@ export function createView(actions: ViewActions) {
     receiver.dataset['status'] = view.receiver.status;
     setText(receiverText, view.receiver.text);
     setText(receiverHint, view.receiver.hint);
-    checkAgain.hidden = view.receiver.status !== 'offline';
+    checkAgain.hidden = view.receiver.status !== 'offline' && view.receiver.status !== 'foreign';
 
     setText(selectionTitle, view.selection.title);
     selectionTitle.title = view.selection.title;

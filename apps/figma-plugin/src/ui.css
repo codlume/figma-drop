@@ -94,11 +94,13 @@ button:focus-visible {
   background: var(--text-success);
 }
 
-.receiver[data-status='offline'] .receiver-dot {
+.receiver[data-status='offline'] .receiver-dot,
+.receiver[data-status='foreign'] .receiver-dot {
   background: var(--text-danger);
 }
 
-.receiver[data-status='offline'] .receiver-text {
+.receiver[data-status='offline'] .receiver-text,
+.receiver[data-status='foreign'] .receiver-text {
   color: var(--text);
 }
 

@@ -2,6 +2,7 @@ import {
   allowedHostHeaders,
   CONTRACT_VERSION,
   JSON_CONTENT_TYPE,
+  RECEIVER_IDENTITY_TEXT,
 } from '@figma-drop/export-contract';
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test';
 import type { FakeFigma, FakeFigmaOptions } from '../../src/sandbox/testing/fake-figma.ts';
@@ -57,6 +58,10 @@ async function open(fake: FakeFigma, receiver: SyntheticReceiver) {
 
 const online = (panel: PanelSnapshot) => panel.receiver.status === 'online';
 const offline = (panel: PanelSnapshot) => panel.receiver.status === 'offline';
+const foreign = (panel: PanelSnapshot) => panel.receiver.status === 'foreign';
+const FOREIGN_IDENTITY = 'Synthetic foreign server\n';
+const sentAnything = (receiver: SyntheticReceiver) =>
+  receiver.requests.some(({ method }) => method !== 'GET');
 const exportable = (panel: PanelSnapshot) => panel.primary.disabled === false;
 const finished = (panel: PanelSnapshot) => panel.notice !== null;
 const rowLabels = (panel: PanelSnapshot) => panel.rows.map(({ name, label }) => [name, label]);
@@ -363,6 +368,54 @@ describe('receiver down', () => {
     expect(retried.rows[0]?.detail).toBe(savedPath('1:1'));
     expect(retried.receiver.status).toBe('online');
     expect(receiver.nodeIdsPosted).toEqual(['1:1']);
+  });
+});
+
+describe('another server on the port', () => {
+  it('shows the foreign state and sends nothing, then Check again recovers', async () => {
+    const receiver = await startedReceiver();
+    receiver.identity = FOREIGN_IDENTITY;
+    receiver.reply = () => refused(400, 'No output folder. Set one in the plugin.');
+    const { fake } = batchOf(2);
+    const plugin = await open(fake, receiver);
+
+    const blocked = await plugin.until('foreign', foreign);
+    expect(blocked.receiver).toEqual({
+      status: 'foreign',
+      text: `Another app is using port ${receiver.port}`,
+      hint: 'Quit it, then open figma-drop.',
+    });
+    expect(blocked.checkAgain).toBe('Check again');
+    expect(blocked.primary).toEqual({ label: 'Export 2 layers', disabled: true });
+    expect(sentAnything(receiver)).toBe(false);
+
+    receiver.identity = RECEIVER_IDENTITY_TEXT;
+    receiver.reply = saved;
+    await plugin.click('#check-again');
+    await plugin.until('online with targets', (p) => online(p) && exportable(p));
+    await plugin.click('#primary');
+    const panel = await plugin.until('run finished', finished);
+
+    expect(rowLabels(panel)).toEqual([
+      ['Header', 'Saved'],
+      ['Body', 'Saved'],
+    ]);
+    expect(receiver.nodeIdsPosted).toEqual(['1:1', '1:2']);
+  });
+
+  it('stops a run when another server takes the port after the panel opened', async () => {
+    const receiver = await startedReceiver();
+    const { fake } = batchOf(2);
+    const plugin = await open(fake, receiver);
+    await plugin.until('online with targets', (p) => online(p) && exportable(p));
+
+    receiver.identity = FOREIGN_IDENTITY;
+    await plugin.click('#primary');
+    const blocked = await plugin.until('foreign', foreign);
+
+    expect(blocked.rows).toEqual([]);
+    expect(blocked.primary).toEqual({ label: 'Export 2 layers', disabled: true });
+    expect(sentAnything(receiver)).toBe(false);
   });
 });
 
