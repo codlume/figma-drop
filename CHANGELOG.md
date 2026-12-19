@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.0](https://github.com/codlume/figma-drop/compare/v0.2.1...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* **contract:** share the receiver's identity text ([#38](https://github.com/codlume/figma-drop/issues/38)) ([7b9e896](https://github.com/codlume/figma-drop/commit/7b9e89633961032dca57c67587fd64e6ccb12e6c))
+
+
+### Bug Fixes
+
+* **figma-plugin:** stop the export when another app holds port 3579 ([#39](https://github.com/codlume/figma-drop/issues/39)) ([7b78a3c](https://github.com/codlume/figma-drop/commit/7b78a3ca4774e445d88924de7db13e1838c5dd3e))
+* **renderer:** close the image viewer natively so focus never drops to the body ([#36](https://github.com/codlume/figma-drop/issues/36)) ([6e47269](https://github.com/codlume/figma-drop/commit/6e4726962bc85a41a6c98aa5c1439bec77b90a91))
+
+
+### Performance Improvements
+
+* **contract:** check an export without copying its unknown keys ([#31](https://github.com/codlume/figma-drop/issues/31)) ([e32e8f4](https://github.com/codlume/figma-drop/commit/e32e8f418b8f5a9badee5abc6e9bb91398363983))
+* speed up ingest, snapshots, and plugin export ([#33](https://github.com/codlume/figma-drop/issues/33)) ([566d1a4](https://github.com/codlume/figma-drop/commit/566d1a41690ea91a62582871a0312319a8e3fa45))
+
 ## [0.2.1](https://github.com/codlume/figma-drop/compare/v0.2.0...v0.2.1) (2026-11-09)
 
 
