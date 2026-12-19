@@ -12,6 +12,8 @@ export const ROUTES = {
   pickFolder: '/pick-folder',
 } as const;
 
+export const RECEIVER_IDENTITY_TEXT = 'figma-drop receiver\n';
+
 // Working assumption until a real plugin run records the iframe's Origin.
 // It is a filter, not authentication: a hostile sandboxed iframe sends it too.
 export const PLUGIN_ORIGIN = 'null';
