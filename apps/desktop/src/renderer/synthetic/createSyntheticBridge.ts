@@ -8,6 +8,8 @@ import type {
   ReceiverStatus,
   Revision,
   RevisionId,
+  UpdateRelease,
+  UpdateStatus,
 } from '../bridge.ts';
 import type { ReadySnapshot } from '../libraryView.ts';
 import {
@@ -39,6 +41,7 @@ export type ScenarioName = (typeof scenarioNames)[number];
 
 export type SyntheticOptions = {
   readonly scenario?: ScenarioName;
+  readonly update?: UpdateStatus;
   readonly latencyMs?: number;
   readonly copyCancelled?: boolean;
   readonly trashAlreadyGone?: boolean;
@@ -49,6 +52,7 @@ export type SyntheticControl = {
   focusExport(target: FocusTarget): void;
   setScenario(name: ScenarioName): void;
   recover(): void;
+  pushUpdate(status: UpdateStatus): void;
 };
 
 export type SyntheticBridge = {
@@ -80,6 +84,14 @@ const receiverStopFailed: ReceiverStatus = {
   state: 'failed',
   message: 'Synthetic: could not stop the receiver.',
   enabled: false,
+};
+
+export const syntheticRelease: UpdateRelease = {
+  version: '9.9.9',
+  name: 'figma-drop 9.9.9 (synthetic)',
+  notes:
+    '### Features\n\n* **synthetic:** a release that exists only in this harness ([#1](https://example.invalid/1))',
+  pubDate: '2026-01-02T03:04:05.000Z',
 };
 
 const notReady = (message: string) => (): Promise<LibrarySnapshot> =>
@@ -176,11 +188,13 @@ export function createSyntheticBridge(options: SyntheticOptions = {}): Synthetic
   let scenario = scenarios[options.scenario ?? 'populated'];
   let library = scenario.seed;
   let status = scenario.status;
+  let update: UpdateStatus = options.update ?? { state: 'idle' };
   let pushed = 0;
 
   const changeListeners = new Set<() => void>();
   const statusListeners = new Set<(status: ReceiverStatus) => void>();
   const focusListeners = new Set<(target: FocusTarget) => void>();
+  const updateListeners = new Set<(status: UpdateStatus) => void>();
 
   const subscribe = <Listener>(listeners: Set<Listener>, listener: Listener) => {
     listeners.add(listener);
@@ -202,6 +216,25 @@ export function createSyntheticBridge(options: SyntheticOptions = {}): Synthetic
     status = next;
     for (const listener of statusListeners) listener(next);
   };
+
+  const publishUpdate = (next: UpdateStatus) => {
+    update = next;
+    for (const listener of updateListeners) listener(next);
+  };
+
+  // Walks the same states main does, with no network and nothing installed.
+  async function moveUpdate(
+    accepts: readonly UpdateStatus['state'][],
+    during: UpdateStatus,
+    after: UpdateStatus,
+  ): Promise<UpdateStatus> {
+    await delay();
+    if (!accepts.includes(update.state)) return update;
+    publishUpdate(during);
+    await delay();
+    publishUpdate(after);
+    return update;
+  }
 
   async function command<Result>(
     id: RevisionId,
@@ -255,6 +288,31 @@ export function createSyntheticBridge(options: SyntheticOptions = {}): Synthetic
         return status;
       },
     },
+    updates: {
+      async getStatus() {
+        await delay();
+        return update;
+      },
+      onStatus: (listener) => subscribe(updateListeners, listener),
+      check: () =>
+        moveUpdate(
+          ['idle', 'current', 'failed'],
+          { state: 'checking', origin: 'user' },
+          { state: 'available', release: syntheticRelease },
+        ),
+      download: () =>
+        moveUpdate(
+          ['available', 'failed'],
+          { state: 'downloading', release: syntheticRelease },
+          { state: 'ready', release: syntheticRelease },
+        ),
+      async install() {
+        await delay();
+        if (update.state === 'ready')
+          publishUpdate({ state: 'installing', release: update.release });
+        return update;
+      },
+    },
     app: {
       onFocusExport: (listener) => subscribe(focusListeners, listener),
     },
@@ -295,6 +353,7 @@ export function createSyntheticBridge(options: SyntheticOptions = {}): Synthetic
     recover() {
       scenario = populated;
     },
+    pushUpdate: publishUpdate,
   };
 
   return { bridge, control };

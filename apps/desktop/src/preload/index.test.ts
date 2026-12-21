@@ -9,6 +9,7 @@ type Handler = (event: unknown, value: unknown) => void;
 const bridge = vi.hoisted(() => ({
   exposed: new Map<string, unknown>(),
   handlers: new Map<string, Set<Handler>>(),
+  invoked: [] as unknown[][],
 }));
 
 vi.mock('electron', () => ({
@@ -21,7 +22,9 @@ vi.mock('electron', () => ({
       bridge.handlers.set(channel, handlers.add(handler));
     },
     off: (channel: string, handler: Handler) => bridge.handlers.get(channel)?.delete(handler),
-    invoke: async () => undefined,
+    invoke: async (...args: unknown[]) => {
+      bridge.invoked.push(args);
+    },
   },
 }));
 
@@ -38,15 +41,17 @@ async function loadPreload() {
   vi.resetModules();
   bridge.exposed.clear();
   bridge.handlers.clear();
+  bridge.invoked.length = 0;
   await import('./index.ts');
-  const api = bridge.exposed.get('figmaDrop') as FigmaDropApi;
-  return (listener: (value: FocusTarget) => void) => api.app.onFocusExport(listener);
+  return bridge.exposed.get('figmaDrop') as FigmaDropApi;
 }
 
-let onFocusExport: Awaited<ReturnType<typeof loadPreload>>;
+let onFocusExport: (listener: (value: FocusTarget) => void) => () => void;
+let api: FigmaDropApi;
 
 beforeEach(async () => {
-  onFocusExport = await loadPreload();
+  api = await loadPreload();
+  onFocusExport = (listener) => api.app.onFocusExport(listener);
 });
 
 describe('onFocusExport', () => {
@@ -92,5 +97,32 @@ describe('onFocusExport', () => {
     const next = vi.fn();
     onFocusExport(next);
     expect(next.mock.calls).toEqual([[FIRST]]);
+  });
+});
+
+describe('updates', () => {
+  it('invokes one channel per command and sends no arguments', async () => {
+    await api.updates.getStatus();
+    await api.updates.check();
+    await api.updates.download();
+    await api.updates.install();
+    expect(bridge.invoked).toEqual([
+      [IPC.updateStatus],
+      [IPC.updateCheck],
+      [IPC.updateDownload],
+      [IPC.updateInstall],
+    ]);
+  });
+
+  it('delivers pushed statuses until unsubscribed', () => {
+    const listener = vi.fn();
+    const unsubscribe = api.updates.onStatus(listener);
+    const push = (value: unknown) => {
+      for (const handler of bridge.handlers.get(IPC.updateStatusChanged) ?? []) handler({}, value);
+    };
+    push({ state: 'checking', origin: 'user' });
+    unsubscribe();
+    push({ state: 'idle' });
+    expect(listener.mock.calls).toEqual([[{ state: 'checking', origin: 'user' }]]);
   });
 });

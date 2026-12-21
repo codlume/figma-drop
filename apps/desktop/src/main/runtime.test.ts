@@ -14,6 +14,7 @@ describe('resolveRuntime', () => {
       port: 3579,
       testMode: false,
       devServerUrl: null,
+      testUpdateUrl: null,
     });
   });
 
@@ -23,6 +24,7 @@ describe('resolveRuntime', () => {
       FIGMA_DROP_LIBRARY: '/tmp/library',
       FIGMA_DROP_PORT: 'not a port',
       FIGMA_DROP_TEST: '1',
+      FIGMA_DROP_TEST_UPDATE_URL: 'http://127.0.0.1:8123',
       VITE_DEV_SERVER_URL: 'http://localhost:1/',
     };
     expect(resolveRuntime(env, packaged)).toEqual(resolveRuntime({}, packaged));
@@ -35,6 +37,7 @@ describe('resolveRuntime', () => {
       port: 13579,
       testMode: false,
       devServerUrl: null,
+      testUpdateUrl: null,
     });
   });
 
@@ -63,5 +66,13 @@ describe('resolveRuntime', () => {
   it('turns test mode on only for the exact flag', () => {
     expect(resolveRuntime({ FIGMA_DROP_TEST: '1' }, unpackaged).testMode).toBe(true);
     expect(resolveRuntime({ FIGMA_DROP_TEST: 'true' }, unpackaged).testMode).toBe(false);
+  });
+
+  it('reads a mock update feed only in test mode', () => {
+    const feed = { FIGMA_DROP_TEST_UPDATE_URL: 'http://127.0.0.1:8123' };
+    expect(resolveRuntime({ ...feed, FIGMA_DROP_TEST: '1' }, unpackaged).testUpdateUrl).toBe(
+      'http://127.0.0.1:8123',
+    );
+    expect(resolveRuntime(feed, unpackaged).testUpdateUrl).toBeNull();
   });
 });
