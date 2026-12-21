@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/codlume/figma-drop/compare/v0.4.0...v0.5.0) (2026-12-21)
+
+
+### Features
+
+* **desktop:** restyle detail pane, viewer and dialogs to match voice ([#45](https://github.com/codlume/figma-drop/issues/45)) ([89bafe4](https://github.com/codlume/figma-drop/commit/89bafe408f3a38a9622c55eacb054553d1b95e65))
+* **desktop:** restyle shell, sidebar, library and update banner to match voice ([#46](https://github.com/codlume/figma-drop/issues/46)) ([7356b8c](https://github.com/codlume/figma-drop/commit/7356b8c6dc04b6c1bf193205af773171db29b839))
+
 ## [0.4.0](https://github.com/codlume/figma-drop/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
