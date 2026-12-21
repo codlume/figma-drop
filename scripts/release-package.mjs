@@ -35,6 +35,7 @@ import {
   NOTARY_LOGS,
   parseReleaseMode,
   readReleaseVersion,
+  releaseMetadata,
   requireReleaseSigning,
 } from './release-artifacts.mjs';
 import { developerIdDmgChecks, inspectSigning, SIGNING_MODES, teamIdentifier } from './signing.mjs';
@@ -129,6 +130,15 @@ function verifyApp(app, version, buildDir, signing, { expect, equal }) {
     'Contents/Resources/app/package.json main exists',
     `main is ${JSON.stringify(appPackage.main)}.`,
   );
+  // Only a Developer ID app may point at an update feed, and its metadata must be what
+  // package-local.mjs writes for that URL.
+  const release = appPackage.figmaDropRelease;
+  expect(
+    release === undefined ||
+      JSON.stringify(release) === JSON.stringify(releaseMetadata(signing, release?.updateUrl)),
+    'figmaDropRelease is absent, or a Developer ID app names the stable channel and an https update URL',
+    `figmaDropRelease is ${JSON.stringify(release)} in a ${signing} app.`,
+  );
   const rendererIndex = 'dist/renderer/index.html';
   expect(
     existsSync(join(appDir, rendererIndex)),
@@ -147,7 +157,7 @@ function verifyApp(app, version, buildDir, signing, { expect, equal }) {
   expect(verify.status === 0, 'codesign --verify --deep --strict passes', verify.stderr.trim());
   // For a Developer ID app this requires the app's own stapled ticket and Gatekeeper's
   // Notarized Developer ID verdict, independent of the DMG's ticket.
-  equal('signing mode of the app in the DMG', inspectSigning(app), signing);
+  equal('signing mode of the app', inspectSigning(app), signing);
 }
 
 function inspectDmgSignature(dmg, teamId) {
@@ -255,6 +265,41 @@ export function verifyPlugin(zipPath) {
   return passed;
 }
 
+// The in-app updater downloads this zip and extracts it with `ditto`. Resource forks and extended
+// attributes stay out, so the archive holds the bundle alone and no `__MACOSX` entries.
+export function zipApp(app, zipPath) {
+  execFileSync('ditto', [
+    '-c',
+    '-k',
+    '--norsrc',
+    '--noextattr',
+    '--noacl',
+    '--keepParent',
+    app,
+    zipPath,
+  ]);
+}
+
+// Only reads the zip. The extracted app passes the same checks as the app in the DMG.
+export function verifyUpdateZip(zipPath, { version, signing, buildDir = desktopBuildDir }) {
+  const check = checkList(zipPath);
+  const { expect, equal, noAppleMetadata } = check;
+  const entries = zipEntries(zipPath);
+  noAppleMetadata(entries);
+  const outside = entries.filter((entry) => !entry.startsWith(`${APP_NAME}.app/`));
+  expect(
+    outside.length === 0,
+    `every zip entry is inside ${APP_NAME}.app`,
+    `Found ${outside.slice(0, 3).join(', ')}.`,
+  );
+  withTempDir('figma-drop-verify-update-', (dir) => {
+    execFileSync('ditto', ['-x', '-k', zipPath, dir]);
+    equal('extracted top-level entries', readdirSync(dir).join(', '), `${APP_NAME}.app`);
+    verifyApp(join(dir, `${APP_NAME}.app`), version, buildDir, signing, check);
+  });
+  return check.passed;
+}
+
 function zipPlugin(zipPath) {
   withTempDir('figma-drop-plugin-stage-', (dir) => {
     const stage = join(dir, PLUGIN_FOLDER);
@@ -312,11 +357,14 @@ function signAndNotarizeDmg(dmg, { identity, notary }, notaryDir) {
   return { id, status };
 }
 
-function headline(mode, version, signing, notary) {
+function headline(mode, version, signing, notary, release) {
   const notarized = notary
     ? ` Notary submissions: app ${notary.app.id} ${notary.app.status}, DMG ${notary.dmg.id} ${notary.dmg.status}.`
     : '';
-  const desktop = `Desktop signing mode ${signing}: ${SIGNING_MODES[signing].summary}.${notarized}`;
+  const updates = release
+    ? ` The app checks for updates at ${release.updateUrl}.`
+    : ' The app never checks for updates.';
+  const desktop = `Desktop signing mode ${signing}: ${SIGNING_MODES[signing].summary}.${notarized}${updates}`;
   return mode.kind === 'dry-run'
     ? `Dry run of ${version}: this publishes nothing. ${desktop}`
     : `Release ${mode.tag}: artifacts for GitHub release ${mode.tag}. ${desktop}`;
@@ -373,6 +421,8 @@ function main() {
   const signing = dmgSigning(appSigning, process.env);
   const appNotary = signing.mode === 'developer-id' ? readAppNotaryLog() : null;
   const names = artifactNames(version, mode, appSigning);
+  const appPackage = join(builtApp, 'Contents/Resources/app/package.json');
+  const figmaDropRelease = JSON.parse(readFileSync(appPackage, 'utf8')).figmaDropRelease ?? null;
   for (const dir of [outDir, stagingDir]) rmSync(dir, { recursive: true, force: true });
   mkdirSync(stagingDir);
   const notaryDir = join(stagingDir, NOTARY_DIR);
@@ -385,12 +435,16 @@ function main() {
         : null;
     // Nothing writes the DMG after this point, so its checksum covers the released bytes.
     const desktopChecks = verifyDesktopDmg(dmg, { version, signing: appSigning });
+    const updateZip = join(stagingDir, names.update);
+    zipApp(builtApp, updateZip);
+    const updateChecks = verifyUpdateZip(updateZip, { version, signing: appSigning });
     const pluginZip = join(stagingDir, names.plugin);
     zipPlugin(pluginZip);
     const pluginChecks = verifyPlugin(pluginZip);
 
     const artifacts = [
       describeArtifact(dmg, desktopChecks),
+      describeArtifact(updateZip, updateChecks),
       describeArtifact(pluginZip, pluginChecks),
     ];
     writeFileSync(join(stagingDir, names.checksums), checksumsText(artifacts));
@@ -401,11 +455,12 @@ function main() {
       publishes: mode.kind === 'release' ? `GitHub release ${mode.tag}` : false,
       signing: appSigning,
       notary,
+      figmaDropRelease,
       artifacts,
     };
     writeFileSync(join(stagingDir, 'release-plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
     renameSync(stagingDir, outDir);
-    writeSummary(plan, headline(mode, version, appSigning, notary));
+    writeSummary(plan, headline(mode, version, appSigning, notary, figmaDropRelease));
   } catch (error) {
     if (existsSync(notaryDir)) {
       mkdirSync(outDir, { recursive: true });

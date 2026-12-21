@@ -20,7 +20,11 @@ import {
   NOTARY_DIR,
   parseReleaseMode,
   readReleaseVersion,
+  releaseMetadata,
   requireReleaseSigning,
+  UPDATE_FEED_KEY,
+  updateBaseUrl,
+  updateZipKey,
 } from './release-artifacts.mjs';
 import {
   developerIdDmgChecks,
@@ -118,31 +122,83 @@ const dryRun = { kind: 'dry-run' };
 test('artifactNames for a Developer ID release name the desktop DMG without unsigned', () => {
   assert.deepEqual(artifactNames('1.2.3', release, 'developer-id'), {
     desktop: 'figma-drop-1.2.3-mac-arm64.dmg',
+    update: 'figma-drop-1.2.3-mac-arm64.zip',
     plugin: 'figma-drop-figma-plugin-1.2.3.zip',
     checksums: 'SHA256SUMS.txt',
   });
 });
 
-test('artifactNames for an ad-hoc build mark the desktop DMG unsigned', () => {
-  assert.equal(
-    artifactNames('1.2.3', release, 'ad-hoc').desktop,
-    'figma-drop-1.2.3-mac-arm64-unsigned.dmg',
-  );
+test('artifactNames for an ad-hoc build mark the desktop DMG and update zip unsigned', () => {
+  const names = artifactNames('1.2.3', release, 'ad-hoc');
+  assert.equal(names.desktop, 'figma-drop-1.2.3-mac-arm64-unsigned.dmg');
+  assert.equal(names.update, 'figma-drop-1.2.3-mac-arm64-unsigned.zip');
 });
 
 test('artifactNames for a dry run mark every name, in both signing modes', () => {
-  for (const [signing, desktop] of [
-    ['ad-hoc', 'figma-drop-1.2.3-mac-arm64-unsigned-dry-run.dmg'],
-    ['developer-id', 'figma-drop-1.2.3-mac-arm64-dry-run.dmg'],
+  for (const [signing, app] of [
+    ['ad-hoc', 'figma-drop-1.2.3-mac-arm64-unsigned-dry-run'],
+    ['developer-id', 'figma-drop-1.2.3-mac-arm64-dry-run'],
   ]) {
     const names = artifactNames('1.2.3', dryRun, signing);
     assert.deepEqual(names, {
-      desktop,
+      desktop: `${app}.dmg`,
+      update: `${app}.zip`,
       plugin: 'figma-drop-figma-plugin-1.2.3-dry-run.zip',
       checksums: 'SHA256SUMS-dry-run.txt',
     });
     for (const name of Object.values(names)) assert.match(name, /dry-run/);
   }
+});
+
+test('the update feed and zip keys match the published layout', () => {
+  assert.equal(UPDATE_FEED_KEY, 'channels/stable/mac-arm64/releases.json');
+  assert.equal(updateZipKey('1.2.3'), 'releases/1.2.3/mac-arm64/figma-drop-1.2.3-mac-arm64.zip');
+});
+
+test('updateBaseUrl accepts an https base and drops a trailing slash', () => {
+  for (const [value, base] of [
+    ['https://downloads.example.test', 'https://downloads.example.test'],
+    ['https://downloads.example.test/', 'https://downloads.example.test'],
+    ['https://example.test/figma-drop/', 'https://example.test/figma-drop'],
+  ]) {
+    assert.equal(updateBaseUrl(value), base, value);
+  }
+});
+
+test('updateBaseUrl rejects anything but a plain https URL', () => {
+  for (const value of [
+    '',
+    'downloads.example.test',
+    'http://downloads.example.test',
+    'file:///tmp/feed',
+    'https://user@downloads.example.test',
+    'https://user:secret@downloads.example.test',
+    'https://downloads.example.test/?channel=beta',
+    'https://downloads.example.test/?',
+    'https://downloads.example.test/#feed',
+    'https://downloads.example.test#',
+  ]) {
+    assert.throws(() => updateBaseUrl(value), /must be an https URL/, value);
+  }
+});
+
+test('releaseMetadata points only a Developer ID build at the update feed', () => {
+  assert.deepEqual(releaseMetadata('developer-id', 'https://downloads.example.test/'), {
+    channel: 'stable',
+    updateUrl: 'https://downloads.example.test',
+  });
+  for (const [signing, url] of [
+    ['developer-id', undefined],
+    ['developer-id', ''],
+    ['ad-hoc', 'https://downloads.example.test'],
+    ['ad-hoc', 'http://not-checked.example.test'],
+  ]) {
+    assert.equal(releaseMetadata(signing, url), null, `${signing} ${url}`);
+  }
+  assert.throws(
+    () => releaseMetadata('developer-id', 'http://downloads.example.test'),
+    /must be an https URL/,
+  );
 });
 
 test('requireReleaseSigning refuses an ad-hoc release and accepts every dry run', () => {
@@ -522,7 +578,10 @@ test('release.yml install notice names the release artifacts', () => {
       name.replaceAll('${version}', '1.2.3'),
     ),
   );
-  assert.deepEqual(named, new Set([releaseNames.desktop, releaseNames.plugin]));
+  assert.deepEqual(
+    named,
+    new Set([releaseNames.desktop, releaseNames.update, releaseNames.plugin]),
+  );
 });
 
 const packageWorkflow = readFileSync(join(repoDir, '.github/workflows/package-macos.yml'), 'utf8');
