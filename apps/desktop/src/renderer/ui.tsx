@@ -146,7 +146,11 @@ const styles = stylex.create({
     paddingInline: 0,
     width: '28px',
   },
-  pressed: { backgroundColor: color.accent, color: color.foreground },
+  // Dark controls already sit near the accent tint, so a pressed one takes the selected-segment fill.
+  pressed: {
+    backgroundColor: { default: color.accent, [motion.dark]: color.segmentSelected },
+    color: color.foreground,
+  },
   // A filled button: a lit top edge at rest that flips to a shade while pressed.
   primary: {
     backgroundColor: {
