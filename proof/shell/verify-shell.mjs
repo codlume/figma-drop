@@ -138,7 +138,7 @@ async function main() {
   await step('one linked CSS file holds the StyleX rules and the App stylesheet', async () => {
     const css = builtCss();
     assert(css.includes('@layer'), 'StyleX layers in the linked CSS');
-    assert(css.includes('#f6f6f4'), 'token values in the linked CSS');
+    assert(css.includes('#fcfcfc'), 'token values in the linked CSS');
     assert(css.includes('color-scheme'), "App's own style.css in the linked CSS");
   });
 
@@ -168,7 +168,7 @@ async function main() {
     })()`);
     assert(style.links === 1, `one stylesheet, got ${style.links}`);
     assert(
-      ['rgb(246, 246, 244)', 'rgb(27, 27, 29)'].includes(style.background),
+      ['rgb(250, 250, 250)', 'rgb(0, 0, 0)'].includes(style.background),
       `token background, got ${style.background}`,
     );
     assert(style.bodyMargin === '0px', `reset applied, got ${style.bodyMargin}`);

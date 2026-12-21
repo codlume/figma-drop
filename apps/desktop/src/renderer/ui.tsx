@@ -1,22 +1,36 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ComponentProps, ReactNode } from 'react';
 import { SpinnerIcon } from './Icons.tsx';
-import { color, font, motion, radius } from './tokens.stylex.ts';
+import {
+  blur,
+  color,
+  elevation,
+  font,
+  leading,
+  motion,
+  radius,
+  space,
+  text as textSize,
+} from './tokens.stylex.ts';
+
+const isDisabled = ':is([aria-disabled="true"])';
+const enabledHover = ':hover:not([aria-disabled="true"])';
 
 export const shared = stylex.create({
+  // Matches the global :focus-visible outline in style.css, for elements that opt into it here.
   focusRing: {
-    outlineColor: color.accent,
-    outlineOffset: '1px',
+    outlineColor: color['--ring'],
+    outlineOffset: '-2px',
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: '2px',
   },
   selectable: { cursor: 'text', userSelect: 'text' },
   checkerboard: {
-    backgroundColor: color.surfaceRaised,
-    backgroundImage: `repeating-conic-gradient(color-mix(in srgb, ${color.text} 6%, transparent) 0 25%, transparent 0 50%)`,
+    backgroundColor: color.card,
+    backgroundImage: `repeating-conic-gradient(color-mix(in srgb, ${color.foreground} 6%, transparent) 0 25%, transparent 0 50%)`,
     backgroundSize: '16px 16px',
   },
-  mono: { fontFamily: font.familyMono, fontSize: font.sizeSm },
+  mono: { fontFamily: font.mono, fontSize: textSize.xs, lineHeight: leading.xs },
   visuallyHidden: {
     borderWidth: 0,
     clipPath: 'inset(50%)',
@@ -30,6 +44,45 @@ export const shared = stylex.create({
   },
 });
 
+// Shared surfaces adapted from Voice under MIT, see THIRD_PARTY_NOTICES.md.
+export const surfaces = stylex.create({
+  // A bordered control: plain buttons and, later, fields and select triggers.
+  control: {
+    backgroundColor: { default: color.control, [enabledHover]: color.controlHover },
+    borderColor: color.input,
+    borderRadius: radius.medium,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    boxShadow: elevation.xs,
+    color: color.foreground,
+    position: 'relative',
+    '::before': {
+      borderRadius: `calc(${radius.medium} - 1px)`,
+      boxShadow: elevation.edge,
+      content: "''",
+      inset: 0,
+      pointerEvents: 'none',
+      position: 'absolute',
+    },
+  },
+  // A native <dialog> panel: frosted glass over the backdrop.
+  dialog: {
+    backdropFilter: { default: blur.glass, [motion.dark]: blur.glassDark },
+    backgroundColor: color.glass,
+    borderColor: color.glassBorder,
+    borderRadius: radius.xl,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    boxShadow: elevation.dialog,
+    color: color.foreground,
+    outlineStyle: 'none',
+  },
+  // The dimmed, blurred page behind a modal <dialog>.
+  backdrop: {
+    '::backdrop': { backdropFilter: blur.backdrop, backgroundColor: color.backdrop },
+  },
+});
+
 const styles = stylex.create({
   truncate: {
     display: 'block',
@@ -39,50 +92,51 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
   },
   dragStrip: { WebkitAppRegion: 'drag', flexShrink: 0, height: '38px' },
+  // 32px controls with a press scale, adapted from Voice's Button.
   button: {
     alignItems: 'center',
-    backgroundColor: {
-      default: color.surfaceRaised,
-      ':hover:not([aria-disabled="true"])': `color-mix(in srgb, ${color.text} 6%, ${color.surfaceRaised})`,
-    },
-    borderColor: color.border,
-    borderRadius: radius.sm,
+    borderColor: 'transparent',
+    borderRadius: radius.medium,
     borderStyle: 'solid',
     borderWidth: '1px',
-    color: color.text,
-    columnGap: '6px',
-    cursor: { default: 'default', ':is([aria-disabled="true"])': 'not-allowed' },
+    columnGap: space.sm,
+    cursor: { default: 'default', [isDisabled]: 'not-allowed' },
     display: 'inline-flex',
     flexShrink: 0,
-    fontFamily: 'inherit',
-    fontSize: font.sizeSm,
-    fontWeight: font.weightMedium,
+    fontFamily: font.sans,
+    fontSize: textSize.sm,
+    fontWeight: 500,
+    height: '32px',
     justifyContent: 'center',
-    lineHeight: '16px',
-    minHeight: '28px',
+    lineHeight: leading.sm,
     minWidth: 0,
-    opacity: { default: 1, ':is([aria-disabled="true"])': 0.6 },
-    paddingBlock: '5px',
-    paddingInline: '10px',
-    transitionDuration: {
-      default: motion.durationFast,
-      '@media (prefers-reduced-motion: reduce)': '0s',
-    },
-    transitionProperty: 'background-color',
-    transitionTimingFunction: motion.easing,
+    opacity: { default: 1, [isDisabled]: 0.64 },
+    paddingBlock: 0,
+    paddingInline: '11px',
+    position: 'relative',
+    transform: { default: null, ':active:not([aria-disabled="true"])': 'scale(0.97)' },
+    transitionDuration: { default: motion.base, [motion.reduced]: '0s' },
+    transitionProperty: 'box-shadow, transform, background-color',
+    transitionTimingFunction: motion.ease,
     whiteSpace: 'nowrap',
   },
-  danger: { color: color.danger },
+  danger: { color: color.errorForeground },
+  // A filled button: a lit top edge at rest that flips to a shade while pressed.
   primary: {
     backgroundColor: {
-      default: color.accent,
-      ':hover:not([aria-disabled="true"])': `color-mix(in srgb, ${color.accent} 88%, ${color.text})`,
+      default: color.primary,
+      [enabledHover]: `color-mix(in srgb, ${color.primary} 90%, transparent)`,
     },
-    borderColor: color.accent,
-    color: color.onAccent,
+    borderColor: color.primary,
+    boxShadow: {
+      default: `${elevation.highlight}, ${elevation.primary}`,
+      ':active': elevation.pressed,
+      [isDisabled]: 'none',
+    },
+    color: color.primaryForeground,
   },
   fill: { width: '100%' },
-  busy: { opacity: { default: 1, ':is([aria-disabled="true"])': 1 } },
+  busy: { opacity: { default: 1, [isDisabled]: 1 } },
 });
 
 export function Truncate({
@@ -132,8 +186,8 @@ export function Button({
       {...rest}
       {...stylex.props(
         styles.button,
+        variant === 'primary' ? styles.primary : surfaces.control,
         variant === 'danger' && styles.danger,
-        variant === 'primary' && styles.primary,
         fill && styles.fill,
         busy && styles.busy,
         shared.focusRing,

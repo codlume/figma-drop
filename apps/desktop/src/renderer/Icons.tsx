@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { motion } from './tokens.stylex.ts';
 import type { ReactNode } from 'react';
 
 const spin = stylex.keyframes({ to: { transform: 'rotate(360deg)' } });
@@ -8,7 +9,7 @@ const styles = stylex.create({
   spinner: {
     animationDuration: '900ms',
     animationIterationCount: 'infinite',
-    animationName: { default: spin, '@media (prefers-reduced-motion: reduce)': 'none' },
+    animationName: { default: spin, [motion.reduced]: 'none' },
     animationTimingFunction: 'linear',
   },
 });

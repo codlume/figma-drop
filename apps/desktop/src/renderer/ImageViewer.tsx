@@ -14,8 +14,8 @@ import {
   zoomOut,
 } from './imageZoom.ts';
 import { UntrustedImage } from './PreviewImage.tsx';
-import { color, font, motion, radius, space } from './tokens.stylex.ts';
-import { Button, Truncate, shared } from './ui.tsx';
+import { color, leading, motion, space, text } from './tokens.stylex.ts';
+import { Button, Truncate, shared, surfaces } from './ui.tsx';
 
 type Drag = {
   readonly pointerId: number;
@@ -36,20 +36,12 @@ const appear = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const styles = stylex.create({
   dialog: {
-    '::backdrop': { backgroundColor: 'rgb(0 0 0 / 45%)' },
-    animationDuration: motion.durationFast,
-    animationName: { default: appear, '@media (prefers-reduced-motion: reduce)': 'none' },
-    animationTimingFunction: motion.easing,
-    backgroundColor: color.surfaceRaised,
-    borderColor: color.border,
-    borderRadius: radius.lg,
-    borderStyle: 'solid',
-    borderWidth: '1px',
-    boxShadow: '0 12px 32px rgb(0 0 0 / 24%)',
+    animationDuration: motion.fast,
+    animationName: { default: appear, [motion.reduced]: 'none' },
+    animationTimingFunction: motion.easeOut,
     boxSizing: 'border-box',
-    color: color.text,
     height: 'auto',
-    inset: { default: space.xxl, '@media (max-width: 960px)': space.xl },
+    inset: { default: space.xl, '@media (max-width: 960px)': space.lg },
     margin: 0,
     maxHeight: 'none',
     maxWidth: 'none',
@@ -72,15 +64,17 @@ const styles = stylex.create({
   },
   title: {
     flexGrow: 1,
-    fontSize: font.sizeLg,
-    fontWeight: font.weightBold,
+    fontSize: text.base,
+    lineHeight: leading.base,
+    fontWeight: 600,
     margin: 0,
     minWidth: 0,
   },
-  toolbar: { alignItems: 'center', columnGap: space.xs, display: 'flex', flexShrink: 0 },
+  toolbar: { alignItems: 'center', columnGap: space.xxs, display: 'flex', flexShrink: 0 },
   readout: {
-    color: color.textMuted,
-    fontSize: font.sizeSm,
+    color: color.mutedForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
     fontVariantNumeric: 'tabular-nums',
     minWidth: '44px',
     textAlign: 'center',
@@ -88,7 +82,7 @@ const styles = stylex.create({
   separator: {
     backgroundColor: color.border,
     height: '16px',
-    marginInline: space.xs,
+    marginInline: space.xxs,
     width: '1px',
   },
   stage: {
@@ -98,7 +92,7 @@ const styles = stylex.create({
     flexGrow: 1,
     minHeight: 0,
     overflow: 'auto',
-    padding: space.lg,
+    padding: space.base,
     position: 'relative',
     userSelect: 'none',
   },
@@ -108,7 +102,12 @@ const styles = stylex.create({
   // which keeps every edge reachable by scrolling. Centering by alignment would clip the top-left.
   image: { display: 'block', flexShrink: 0, margin: 'auto', maxWidth: 'none' },
   pending: { height: 0, visibility: 'hidden', width: 0 },
-  failed: { color: color.warning, fontSize: font.sizeSm, margin: 'auto' },
+  failed: {
+    color: color.warningForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    margin: 'auto',
+  },
   sized: (width: string, height: string) => ({ height, width }),
 });
 
@@ -210,7 +209,7 @@ export function ImageViewer({
   return (
     <dialog
       ref={dialog}
-      {...stylex.props(styles.dialog)}
+      {...stylex.props(surfaces.dialog, surfaces.backdrop, styles.dialog)}
       aria-label={`Preview of ${title}`}
       onCancel={(event) => {
         event.preventDefault();

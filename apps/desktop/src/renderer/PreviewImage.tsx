@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { type ReactEventHandler, type Ref, useState } from 'react';
 import type { Revision } from './bridge.ts';
 import { DocumentIcon, WarningIcon } from './Icons.tsx';
-import { color, font, radius, space } from './tokens.stylex.ts';
+import { color, leading, radius, space, text } from './tokens.stylex.ts';
 import { shared } from './ui.tsx';
 
 type Size = 'large' | 'card' | 'row';
@@ -22,9 +22,9 @@ const notices: Record<Size, Record<NoticeKind, string | null>> = {
 const styles = stylex.create({
   frame: {
     alignItems: 'center',
-    backgroundColor: color.background,
-    borderRadius: radius.sm,
-    color: color.textMuted,
+    backgroundColor: color.muted,
+    borderRadius: radius.xs,
+    color: color.mutedForeground,
     display: 'flex',
     flexShrink: 0,
     justifyContent: 'center',
@@ -32,7 +32,7 @@ const styles = stylex.create({
     width: '100%',
   },
   panel: {
-    backgroundColor: color.surface,
+    backgroundColor: color.background,
     borderColor: color.border,
     borderStyle: 'solid',
     borderWidth: '1px',
@@ -57,16 +57,17 @@ const styles = stylex.create({
     alignItems: 'center',
     display: 'flex',
     flexDirection: 'column',
-    fontSize: font.sizeSm,
-    rowGap: '6px',
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    rowGap: space.xs,
     textAlign: 'center',
   },
-  noticeLarge: { padding: space.lg },
-  noticeCard: { padding: space.xs },
-  warning: { color: color.warning },
+  noticeLarge: { padding: space.base },
+  noticeCard: { padding: space.xxs },
+  warning: { color: color.warningForeground },
   opener: {
     backgroundColor: 'transparent',
-    borderRadius: radius.sm,
+    borderRadius: radius.xs,
     borderStyle: 'none',
     cursor: 'zoom-in',
     display: 'block',

@@ -1,6 +1,6 @@
 scratch library and user data under the system temp dir, free test port
 PASS one linked CSS file holds the StyleX rules and the App stylesheet
-PASS the receiver bundle is packed exactly when src/ingest exists
+PASS the receiver bundle is packed
 PASS a window loads and renders the real library view
 PASS StyleX CSS is linked and token colors reach the page
 PASS window.figmaDrop is frozen and matches the API, with no require
@@ -21,14 +21,14 @@ PASS the tray toggle persists with no window open
 PASS relaunch after a tray toggle reads the tray value
 PASS a corrupt settings.json falls back to on
 PASS quit exits cleanly
-PASS SIGTERM with a window open exits by itself: {"code":0,"signal":null} after 28 ms
-PASS SIGHUP with a window open exits by itself: {"code":0,"signal":null} after 31 ms
-PASS SIGINT with a window open exits by itself: {"code":0,"signal":null} after 40 ms
-PASS app.quit(), which Cmd+Q calls with a window open exits by itself: {"code":0,"signal":null} after 36 ms
-PASS tray Quit with a window open exits by itself: {"code":0,"signal":null} after 34 ms
-PASS tray Quit while stopping the receiver rejects with a window open exits by itself: {"code":0,"signal":null} after 27 ms
+PASS SIGTERM with a window open exits by itself: {"code":0,"signal":null} after 40 ms
+PASS SIGHUP with a window open exits by itself: {"code":0,"signal":null} after 39 ms
+PASS SIGINT with a window open exits by itself: {"code":0,"signal":null} after 62 ms
+PASS app.quit(), which Cmd+Q calls with a window open exits by itself: {"code":0,"signal":null} after 45 ms
+PASS tray Quit with a window open exits by itself: {"code":0,"signal":null} after 63 ms
+PASS tray Quit while stopping the receiver rejects with a window open exits by itself: {"code":0,"signal":null} after 42 ms
 PASS a rejected receiver stop is logged, not swallowed
 PASS ~/figma-drop was not created or touched
   9 app listeners sampled across checkpoints
-PASS the app never bound port 3579, and bound the test port only with a receiver
+PASS the app never bound port 3579, and bound the test port
 ALL PASS

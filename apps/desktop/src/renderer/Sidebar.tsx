@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import type { ProjectId } from './bridge.ts';
 import { InboxIcon } from './Icons.tsx';
 import type { LibraryView } from './libraryView.ts';
-import { color, font, radius, space } from './tokens.stylex.ts';
+import { color, leading, radius, space, text } from './tokens.stylex.ts';
 import { DragStrip, Truncate, shared } from './ui.tsx';
 import { useListNavigation } from './useListNavigation.ts';
 
@@ -12,7 +12,7 @@ type RowId = ProjectId | typeof INBOX;
 
 const styles = stylex.create({
   sidebar: {
-    backgroundColor: color.background,
+    backgroundColor: color.sidebar,
     borderRightColor: color.border,
     borderRightStyle: 'solid',
     borderRightWidth: '1px',
@@ -31,39 +31,40 @@ const styles = stylex.create({
     paddingInline: space.sm,
   },
   heading: {
-    color: color.textMuted,
-    fontSize: font.sizeSm,
-    fontWeight: font.weightBold,
-    paddingBottom: space.xs,
+    color: color.mutedForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    fontWeight: 600,
+    paddingBottom: space.xxs,
     paddingInline: space.sm,
   },
-  none: { color: color.textMuted, paddingBlock: space.xs, paddingInline: space.sm },
+  none: { color: color.mutedForeground, paddingBlock: space.xxs, paddingInline: space.sm },
   row: {
     alignItems: 'center',
     backgroundColor: {
       default: 'transparent',
-      ':hover': `color-mix(in srgb, ${color.text} 6%, transparent)`,
+      ':hover': `color-mix(in srgb, ${color.foreground} 6%, transparent)`,
     },
-    borderRadius: radius.sm,
-    color: color.text,
+    borderRadius: radius.xs,
+    color: color.foreground,
     columnGap: space.sm,
     cursor: 'default',
     display: 'flex',
     minHeight: '28px',
-    paddingBlock: space.xs,
+    paddingBlock: space.xxs,
     paddingInline: space.sm,
   },
   selected: {
     backgroundColor: {
-      default: `color-mix(in srgb, ${color.accent} 16%, transparent)`,
-      ':hover': `color-mix(in srgb, ${color.accent} 16%, transparent)`,
+      default: `color-mix(in srgb, ${color.primary} 16%, transparent)`,
+      ':hover': `color-mix(in srgb, ${color.primary} 16%, transparent)`,
     },
-    fontWeight: font.weightBold,
+    fontWeight: 600,
   },
   rowText: { flexGrow: 1, minWidth: 0 },
-  hint: { color: color.textMuted, fontWeight: font.weightRegular },
-  count: { color: color.textMuted, flexShrink: 0, fontVariantNumeric: 'tabular-nums' },
-  onSelected: { color: color.text },
+  hint: { color: color.mutedForeground, fontWeight: 400 },
+  count: { color: color.mutedForeground, flexShrink: 0, fontVariantNumeric: 'tabular-nums' },
+  onSelected: { color: color.foreground },
   inbox: {
     borderTopColor: color.border,
     borderTopStyle: 'solid',
@@ -75,12 +76,12 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
-    padding: space.lg,
+    padding: space.base,
     rowGap: space.md,
   },
   bar: {
-    backgroundColor: `color-mix(in srgb, ${color.text} 8%, transparent)`,
-    borderRadius: radius.sm,
+    backgroundColor: `color-mix(in srgb, ${color.foreground} 8%, transparent)`,
+    borderRadius: radius.xs,
     height: '12px',
   },
   barLong: { width: '85%' },

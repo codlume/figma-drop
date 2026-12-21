@@ -5,7 +5,7 @@ import { ConfirmTrash, type TrashTarget } from './ConfirmTrash.tsx';
 import { formatDate } from './format.ts';
 import { CheckIcon, CopyIcon, CopyToFolderIcon, RevealIcon, TrashIcon } from './Icons.tsx';
 import type { Detail } from './libraryView.ts';
-import { color, font, radius, space } from './tokens.stylex.ts';
+import { color, leading, radius, space, text } from './tokens.stylex.ts';
 import { Button } from './ui.tsx';
 import type { RevisionAction, UseRevisionActions } from './useRevisionActions.ts';
 
@@ -52,27 +52,34 @@ const styles = stylex.create({
   },
   done: {
     alignItems: 'center',
-    color: color.textMuted,
-    columnGap: '6px',
+    color: color.mutedForeground,
+    columnGap: space.xs,
     display: 'flex',
-    fontSize: font.sizeSm,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
     margin: 0,
     marginTop: space.sm,
     overflowWrap: 'anywhere',
   },
   failed: {
-    backgroundColor: `color-mix(in srgb, ${color.danger} 10%, transparent)`,
-    borderRadius: radius.sm,
+    backgroundColor: color.errorSurface,
+    borderRadius: radius.xs,
     display: 'flex',
     flexDirection: 'column',
     marginTop: space.sm,
     padding: space.sm,
     rowGap: space.sm,
   },
-  failedText: { color: color.text, fontSize: font.sizeSm, margin: 0, overflowWrap: 'anywhere' },
-  failedTitle: { fontWeight: font.weightBold },
+  failedText: {
+    color: color.foreground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    margin: 0,
+    overflowWrap: 'anywhere',
+  },
+  failedTitle: { fontWeight: 600 },
   failedButtons: { columnGap: space.sm, display: 'flex' },
-  floating: { paddingBottom: space.md, paddingInline: space.lg },
+  floating: { paddingBottom: space.md, paddingInline: space.base },
 });
 
 function trashTarget(detail: Detail): TrashTarget {
