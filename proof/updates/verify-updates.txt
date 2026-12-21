@@ -6,19 +6,19 @@ built @figma-drop/desktop
 run 1: the feed offers 0.4.0 to the running 0.3.0
 tray while idle:
   open: Open figma-drop
-  status: Receiver listening on port 57452 (disabled)
+  status: Receiver listening on port 61100 (disabled)
   receiver-on: Receiver on
   ---
   updates: Check for Updates…
   ---
   quit: Quit
 PASS starts idle with a Check for Updates item and no request to the feed
-  first feed request 15700 ms after launch
+  first feed request 15704 ms after launch
 PASS the startup check runs once, 15 s in, and finds the update
 PASS checking downloads nothing
 tray while available:
   open: Open figma-drop
-  status: Receiver listening on port 57452 (disabled)
+  status: Receiver listening on port 61100 (disabled)
   receiver-on: Receiver on
   ---
   updates: Update 0.4.0 Available…
@@ -34,7 +34,7 @@ saved proof/updates/available-dark.png
 PASS Later hides the banner, and the tray item brings it back
 tray while downloading:
   open: Open figma-drop
-  status: Receiver listening on port 57452 (disabled)
+  status: Receiver listening on port 61100 (disabled)
   receiver-on: Receiver on
   ---
   updates: Downloading Update 0.4.0… (disabled)
@@ -43,7 +43,7 @@ tray while downloading:
 PASS Download fetches the zip the feed names, and the tray shows the progress
 tray while ready:
   open: Open figma-drop
-  status: Receiver listening on port 57452 (disabled)
+  status: Receiver listening on port 61100 (disabled)
   receiver-on: Receiver on
   ---
   updates: Restart to Install Update 0.4.0…
@@ -56,17 +56,17 @@ PASS Cancel in the confirmation installs nothing
 PASS Restart asks first, naming the version and the receiver pause
 saved proof/updates/ready-confirm.png
 PASS the page logged no errors
-  exit {"code":0,"signal":null}; port 57452 refuses on 127.0.0.1 and ::1
+  exit {"code":0,"signal":null}; port 61100 refuses on 127.0.0.1 and ::1
 PASS confirming stops the receiver and the app exits through its quit path
 mock requests in run 1 (ms after launch):
-  15700 GET /channels/stable/mac-arm64/releases.json
-  15999 GET /channels/stable/mac-arm64/releases.json
+  15704 GET /channels/stable/mac-arm64/releases.json
+  16000 GET /channels/stable/mac-arm64/releases.json
   16004 GET /releases/0.4.0/mac-arm64/figma-drop-0.4.0-mac-arm64.zip
 
 run 2: the feed answers HTTP 500
 tray while failed after the startup check:
   open: Open figma-drop
-  status: Receiver listening on port 58090 (disabled)
+  status: Receiver listening on port 61742 (disabled)
   receiver-on: Receiver on
   ---
   updates: Check for Updates…
@@ -75,7 +75,7 @@ tray while failed after the startup check:
 PASS a failed startup check stays out of the window
 tray while checking:
   open: Open figma-drop
-  status: Receiver listening on port 58090 (disabled)
+  status: Receiver listening on port 61742 (disabled)
   receiver-on: Receiver on
   ---
   updates: Checking for Updates… (disabled)
@@ -84,7 +84,7 @@ tray while checking:
   banner: "Checking for updates…\nDismiss"
 tray while failed after a user check:
   open: Open figma-drop
-  status: Receiver listening on port 58090 (disabled)
+  status: Receiver listening on port 61742 (disabled)
   receiver-on: Receiver on
   ---
   updates: Check for Updates…
@@ -95,10 +95,10 @@ PASS a check from the tray shows its progress, then the failure
 saved proof/updates/failed.png
 PASS the receiver keeps listening through failed checks
 PASS the page logged no errors
-  exit {"code":0,"signal":null}; port 58090 refuses on 127.0.0.1 and ::1
+  exit {"code":0,"signal":null}; port 61742 refuses on 127.0.0.1 and ::1
 PASS quit from the tray exits cleanly
 mock requests in run 2 (ms after launch):
-  15284 GET /channels/stable/mac-arm64/releases.json
-  16327 GET /channels/stable/mac-arm64/releases.json
+  15288 GET /channels/stable/mac-arm64/releases.json
+  16370 GET /channels/stable/mac-arm64/releases.json
 
 ALL PASS
