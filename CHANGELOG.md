@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/codlume/figma-drop/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### Features
+
+* **desktop:** add macOS auto-update from the Cloudflare R2 feed ([#41](https://github.com/codlume/figma-drop/issues/41)) ([abf3efe](https://github.com/codlume/figma-drop/commit/abf3efe58a1a8cba8088778c7db92255153959dd))
+
 ## [0.3.0](https://github.com/codlume/figma-drop/compare/v0.2.1...v0.3.0) (2026-12-19)
 
 
