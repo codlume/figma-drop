@@ -2,9 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import type { ExportNodeId, RevisionId } from './bridge.ts';
 import { countOf, formatDate } from './format.ts';
-import { InboxIcon } from './Icons.tsx';
+import { DocumentIcon, InboxIcon } from './Icons.tsx';
 import type { LibraryView } from './libraryView.ts';
-import { NodeGrid } from './NodeGrid.tsx';
+import { Badge, NodeGrid } from './NodeGrid.tsx';
 import { receiverCopy, shownReceiver } from './ReceiverControl.tsx';
 import { StateScreen } from './StateScreen.tsx';
 import { color, leading, motion, radius, space, text } from './tokens.stylex.ts';
@@ -23,6 +23,7 @@ const styles = stylex.create({
     flexShrink: 0,
     paddingBottom: space.md,
     paddingInline: space.base,
+    paddingTop: space.base,
     rowGap: '2px',
   },
   title: {
@@ -30,17 +31,17 @@ const styles = stylex.create({
     fontSize: text.xl,
     lineHeight: leading.xl,
     fontWeight: 600,
+    letterSpacing: '-0.01em',
     margin: 0,
   },
   subline: {
-    alignItems: 'baseline',
+    alignItems: 'center',
     color: color.mutedForeground,
     columnGap: space.sm,
     display: 'flex',
     justifyContent: 'space-between',
     minWidth: 0,
   },
-  count: { flexShrink: 0 },
   explain: { color: color.mutedForeground, margin: 0 },
   scroll: { flexGrow: 1, minHeight: 0, overflowY: 'auto' },
   skeletonTitle: { height: '24px', marginBottom: space.xxs, width: '40%' },
@@ -62,10 +63,10 @@ const styles = stylex.create({
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))',
     padding: { default: space.base, '@media (max-width: 960px)': space.md },
   },
-  skeletonCard: { aspectRatio: '2 / 3' },
+  skeletonCard: { aspectRatio: '2 / 3', borderRadius: radius.medium },
   block: {
     backgroundColor: `color-mix(in srgb, ${color.foreground} 7%, transparent)`,
-    borderRadius: radius.medium,
+    borderRadius: radius.xs,
   },
 });
 
@@ -97,6 +98,7 @@ function EmptyLibrary({ receiver }: { readonly receiver: UseReceiver }) {
   return (
     <StateScreen
       title={emptyLibrary.title}
+      icon={<DocumentIcon size={16} />}
       actions={
         shown.state === 'off' && (
           <Button
@@ -145,7 +147,7 @@ export function LibraryContent({
           <Header title={main.project.name}>
             <div {...stylex.props(styles.subline)}>
               <Truncate text={main.fileKey} style={[shared.mono, shared.selectable]} />
-              <span {...stylex.props(styles.count)}>{countOf(main.nodes.length, 'node')}</span>
+              <Badge>{countOf(main.nodes.length, 'node')}</Badge>
             </div>
           </Header>
           <div {...stylex.props(styles.scroll)}>
@@ -155,10 +157,8 @@ export function LibraryContent({
                 id: node.id,
                 name: node.name,
                 latest: node.latest,
-                lines: [
-                  formatDate(node.latest.receivedAt),
-                  countOf(node.revisionCount, 'revision'),
-                ],
+                lines: [formatDate(node.latest.receivedAt)],
+                badge: countOf(node.revisionCount, 'revision'),
               }))}
               selectedId={main.selectedNodeId}
               onSelect={onSelectNode}
@@ -176,7 +176,7 @@ export function LibraryContent({
             </p>
           </Header>
           {main.entries.length === 0 ? (
-            <StateScreen title="Nothing unidentified" icon={<InboxIcon size={20} />}>
+            <StateScreen title="Nothing unidentified" icon={<InboxIcon size={16} />}>
               Every export has a Figma file to belong to.
             </StateScreen>
           ) : (

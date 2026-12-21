@@ -11,6 +11,7 @@ import {
 import { ActionFeedback } from './ActionBar.tsx';
 import { getBridge, type FigmaDropApi, type FocusTarget, type RevisionId } from './bridge.ts';
 import { DetailPane } from './DetailPane.tsx';
+import { WarningIcon } from './Icons.tsx';
 import { LibraryContent, LoadingContent } from './LibraryContent.tsx';
 import {
   resolveView,
@@ -23,9 +24,9 @@ import { ReceiverControl } from './ReceiverControl.tsx';
 import { LibraryList, SidebarShell, SidebarSkeleton } from './Sidebar.tsx';
 import { StateScreen } from './StateScreen.tsx';
 import './style.css';
-import { color, font, leading, space, text } from './tokens.stylex.ts';
+import { color, elevation, font, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { Button, DragStrip } from './ui.tsx';
-import { UpdateBanner } from './UpdateBanner.tsx';
+import { UpdateBanner, notice } from './UpdateBanner.tsx';
 import { useLibrary, type LibraryState } from './useLibrary.ts';
 import { useReceiver } from './useReceiver.ts';
 import { useRevisionActions, type ActionState } from './useRevisionActions.ts';
@@ -33,57 +34,53 @@ import { useUpdates } from './useUpdates.ts';
 
 const NARROW = '@media (max-width: 960px)';
 
+// The Voice shell, adapted under MIT, see THIRD_PARTY_NOTICES.md: the window is painted with the
+// sidebar colour and the exports sit on an inset panel. The drag strip stays outside the panel so
+// the title bar keeps one unbroken drag region.
 const styles = stylex.create({
   shell: {
-    backgroundColor: color.background,
+    backgroundColor: color.sidebar,
     color: color.foreground,
     cursor: 'default',
     display: 'grid',
     fontFamily: font.sans,
     fontSize: text.sm,
-    lineHeight: leading.sm,
-    gridTemplateColumns: { default: '240px minmax(0, 1fr)', [NARROW]: '224px minmax(0, 1fr)' },
+    gridTemplateColumns: { default: '256px minmax(0, 1fr)', [NARROW]: '224px minmax(0, 1fr)' },
     height: '100%',
+    lineHeight: leading.sm,
     overflow: 'hidden',
     userSelect: 'none',
+    WebkitFontSmoothing: 'antialiased',
   },
   withDetail: {
     gridTemplateColumns: {
-      default: '240px minmax(0, 1fr) 360px',
+      default: '256px minmax(0, 1fr) 360px',
       [NARROW]: '224px minmax(0, 1fr) 280px',
     },
   },
-  main: {
+  content: { display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 },
+  panel: {
+    backgroundColor: { default: color.card, [motion.dark]: color.background },
+    borderColor: {
+      default: `color-mix(in srgb, ${color.border} 60%, transparent)`,
+      [motion.dark]: color.border,
+    },
+    borderRadius: radius.large,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    boxShadow: { default: elevation.sm, [motion.dark]: 'none' },
     display: 'flex',
     flexDirection: 'column',
+    flexGrow: 1,
+    marginBottom: space.sm,
+    marginRight: space.sm,
     minHeight: 0,
     minWidth: 0,
     outlineStyle: 'none',
+    overflow: 'hidden',
   },
-  banner: {
-    alignItems: 'center',
-    backgroundColor: color.warningSurface,
-    columnGap: space.sm,
-    display: 'flex',
-    flexShrink: 0,
-    fontSize: text.xs,
-    lineHeight: leading.xs,
-    justifyContent: 'space-between',
-    marginBottom: space.sm,
-    paddingBlock: space.xxs,
-    paddingInline: space.base,
-  },
-  bannerText: { minWidth: 0, overflowWrap: 'anywhere' },
-  whole: {
-    backgroundColor: color.background,
-    color: color.foreground,
-    display: 'flex',
-    flexDirection: 'column',
-    fontFamily: font.sans,
-    fontSize: text.sm,
-    lineHeight: leading.sm,
-    height: '100%',
-  },
+  alone: { marginLeft: space.sm },
+  whole: { gridTemplateColumns: 'minmax(0, 1fr)' },
 });
 
 function detailOf(view: LibraryView | null) {
@@ -203,6 +200,7 @@ function Library({ bridge }: { readonly bridge: FigmaDropApi }) {
           <StateScreen
             role="alert"
             title="Can't open the library"
+            icon={<WarningIcon size={16} />}
             actions={<Button onClick={library.retry}>Try again</Button>}
           >
             {library.state.message}
@@ -213,9 +211,11 @@ function Library({ bridge }: { readonly bridge: FigmaDropApi }) {
           view && (
             <>
               {library.state.refreshError !== null && (
-                <div {...stylex.props(styles.banner)} role="status">
-                  <span {...stylex.props(styles.bannerText)}>{library.state.refreshError}</span>
-                  <Button onClick={library.refresh}>Try again</Button>
+                <div {...stylex.props(notice.card, notice.warning)} role="status">
+                  <div {...stylex.props(notice.row)}>
+                    <span {...stylex.props(notice.text)}>{library.state.refreshError}</span>
+                    <Button onClick={library.refresh}>Try again</Button>
+                  </div>
                 </div>
               )}
               <LibraryContent
@@ -250,11 +250,13 @@ function Library({ bridge }: { readonly bridge: FigmaDropApi }) {
   return (
     <div {...stylex.props(styles.shell, detail !== null && styles.withDetail)}>
       <SidebarShell list={renderList()} receiver={<ReceiverControl receiver={receiver} />} />
-      <main ref={mainRef} {...stylex.props(styles.main)} aria-label="Exports" tabIndex={-1}>
+      <div {...stylex.props(styles.content)}>
         <DragStrip />
-        <UpdateBanner updates={updates} returnFocus={() => mainRef.current?.focus()} />
-        {renderMain()}
-      </main>
+        <main ref={mainRef} {...stylex.props(styles.panel)} aria-label="Exports" tabIndex={-1}>
+          <UpdateBanner updates={updates} returnFocus={() => mainRef.current?.focus()} />
+          {renderMain()}
+        </main>
+      </div>
       {detail !== null && (
         <DetailPane
           detail={detail}
@@ -269,15 +271,21 @@ function Library({ bridge }: { readonly bridge: FigmaDropApi }) {
 
 function Unreachable() {
   return (
-    <div {...stylex.props(styles.whole)}>
-      <DragStrip />
-      <StateScreen
-        role="alert"
-        title="Can't reach figma-drop"
-        actions={<Button onClick={() => window.location.reload()}>Reload</Button>}
-      >
-        This window lost its connection to the app. Reload it, or quit figma-drop and open it again.
-      </StateScreen>
+    <div {...stylex.props(styles.shell, styles.whole)}>
+      <div {...stylex.props(styles.content)}>
+        <DragStrip />
+        <div {...stylex.props(styles.panel, styles.alone)}>
+          <StateScreen
+            role="alert"
+            title="Can't reach figma-drop"
+            icon={<WarningIcon size={16} />}
+            actions={<Button onClick={() => window.location.reload()}>Reload</Button>}
+          >
+            This window lost its connection to the app. Reload it, or quit figma-drop and open it
+            again.
+          </StateScreen>
+        </div>
+      </div>
     </div>
   );
 }

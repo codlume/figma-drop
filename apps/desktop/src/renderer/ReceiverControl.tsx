@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReceiverStatus } from './bridge.ts';
-import { color, leading, motion, radius, space, text } from './tokens.stylex.ts';
+import { color, elevation, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { Button, shared } from './ui.tsx';
 import type { ReceiverState, UseReceiver } from './useReceiver.ts';
 
@@ -136,20 +136,27 @@ const transition = {
   [motion.reduced]: '0s',
 };
 
+// A Voice Card in the sidebar footer, adapted under MIT, see THIRD_PARTY_NOTICES.md.
 const styles = stylex.create({
   root: {
-    borderTopColor: color.border,
-    borderTopStyle: 'solid',
-    borderTopWidth: '1px',
+    backgroundColor: `color-mix(in srgb, ${color.card} 40%, transparent)`,
+    borderColor: `color-mix(in srgb, ${color.border} 60%, transparent)`,
+    borderRadius: radius.large,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    boxShadow: elevation.xs,
     display: 'flex',
     flexDirection: 'column',
     flexShrink: 0,
-    padding: space.md,
+    marginBottom: space.sm,
+    marginInline: space.sm,
+    paddingBlock: space.sm,
+    paddingInline: space.md,
     rowGap: space.sm,
   },
   row: { alignItems: 'center', columnGap: space.sm, display: 'flex', minHeight: '20px' },
   dot: { borderRadius: radius.round, flexShrink: 0, height: '8px', width: '8px' },
-  idle: { boxShadow: `inset 0 0 0 1.5px ${color.mutedForeground}` },
+  idle: { backgroundColor: color.mutedForeground },
   busy: { backgroundColor: color.warning },
   good: { backgroundColor: color.success },
   bad: { backgroundColor: color.error },
@@ -177,14 +184,15 @@ const styles = stylex.create({
   },
   toggle: {
     alignItems: 'center',
-    backgroundColor: color.mutedForeground,
+    backgroundColor: color.input,
     borderRadius: radius.round,
     borderStyle: 'none',
+    boxSizing: 'border-box',
     cursor: { default: 'default', ':is([aria-disabled="true"])': 'not-allowed' },
     display: 'flex',
     flexShrink: 0,
     height: '18px',
-    opacity: { default: 1, ':is([aria-disabled="true"])': 0.5 },
+    opacity: { default: 1, ':is([aria-disabled="true"])': 0.64 },
     padding: '2px',
     transitionDuration: transition,
     transitionProperty: 'background-color',
@@ -193,8 +201,9 @@ const styles = stylex.create({
   },
   toggleOn: { backgroundColor: color.primary },
   knob: {
-    backgroundColor: color.card,
+    backgroundColor: color.primaryForeground,
     borderRadius: radius.round,
+    boxShadow: elevation.xs,
     height: '14px',
     transitionDuration: transition,
     transitionProperty: 'transform',

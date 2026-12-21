@@ -3,45 +3,76 @@ import { useState, type ReactNode } from 'react';
 import type { UpdateStatus } from './bridge.ts';
 import { ConfirmDialog, confirmText } from './ConfirmDialog.tsx';
 import { SpinnerIcon } from './Icons.tsx';
-import { color, leading, space, text } from './tokens.stylex.ts';
+import { color, elevation, leading, radius, space, text } from './tokens.stylex.ts';
 import { Button, shared } from './ui.tsx';
 import type { UseUpdates } from './useUpdates.ts';
 
-type Tone = 'news' | 'progress' | 'problem';
-
-const styles = stylex.create({
-  banner: {
+// Voice's notice cards, adapted under MIT, see THIRD_PARTY_NOTICES.md. App reuses them for its
+// own refresh notice.
+export const notice = stylex.create({
+  card: {
+    borderRadius: radius.large,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    color: color.foreground,
     display: 'flex',
     flexDirection: 'column',
     flexShrink: 0,
-    fontSize: text.xs,
-    lineHeight: leading.xs,
-    marginBottom: space.sm,
-    paddingBlock: space.xxs,
+    fontSize: text.sm,
+    lineHeight: leading.sm,
+    marginInline: space.md,
+    marginTop: space.md,
+    paddingBlock: space.sm,
     paddingInline: space.base,
     rowGap: space.xxs,
   },
-  news: { backgroundColor: `color-mix(in srgb, ${color.primary} 10%, transparent)` },
-  progress: { backgroundColor: `color-mix(in srgb, ${color.foreground} 5%, transparent)` },
-  problem: { backgroundColor: color.warningSurface },
+  neutral: {
+    backgroundColor: color.card,
+    borderColor: `color-mix(in srgb, ${color.border} 60%, transparent)`,
+    boxShadow: elevation.xs,
+  },
+  warning: {
+    backgroundColor: color.warningSurface,
+    borderColor: `color-mix(in srgb, ${color.warning} 32%, transparent)`,
+  },
+  error: {
+    backgroundColor: color.errorSurface,
+    borderColor: `color-mix(in srgb, ${color.error} 24%, transparent)`,
+    color: color.errorForeground,
+  },
   row: {
     alignItems: 'center',
-    columnGap: space.sm,
+    columnGap: space.md,
     display: 'flex',
     justifyContent: 'space-between',
-    minHeight: '28px',
+    minHeight: '32px',
   },
   text: {
     alignItems: 'center',
-    columnGap: space.xxs,
+    columnGap: space.sm,
     display: 'flex',
+    flexGrow: 1,
+    margin: 0,
     minWidth: 0,
     overflowWrap: 'anywhere',
   },
   buttons: { columnGap: space.sm, display: 'flex', flexShrink: 0 },
-  summary: { color: color.mutedForeground, cursor: 'default', width: 'fit-content' },
+});
+
+type Tone = 'neutral' | 'warning' | 'error';
+
+const styles = stylex.create({
+  summary: {
+    color: color.mutedForeground,
+    cursor: 'default',
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    width: 'fit-content',
+  },
   notes: {
     color: color.mutedForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
     marginBlock: space.xxs,
     maxHeight: '160px',
     overflowY: 'auto',
@@ -94,13 +125,13 @@ export function UpdateBanner({
 
   return (
     <>
-      <div {...stylex.props(styles.banner, styles[line.tone])} role="status" aria-label="Update">
-        <div {...stylex.props(styles.row)}>
-          <span {...stylex.props(styles.text)}>
+      <div {...stylex.props(notice.card, notice[line.tone])} role="status" aria-label="Update">
+        <div {...stylex.props(notice.row)}>
+          <span {...stylex.props(notice.text)}>
             {line.busy && <SpinnerIcon />}
             {line.text}
           </span>
-          {line.buttons && <div {...stylex.props(styles.buttons)}>{line.buttons}</div>}
+          {line.buttons && <div {...stylex.props(notice.buttons)}>{line.buttons}</div>}
         </div>
         {line.notes && (
           <details>
@@ -146,7 +177,7 @@ function lineFor(status: UpdateStatus, act: Actions): Line | null {
     case 'checking':
       return status.origin === 'user'
         ? {
-            tone: 'progress',
+            tone: 'neutral',
             busy: true,
             text: 'Checking for updates…',
             buttons: dismiss('Dismiss'),
@@ -155,14 +186,14 @@ function lineFor(status: UpdateStatus, act: Actions): Line | null {
     case 'current':
       return status.origin === 'user'
         ? {
-            tone: 'progress',
+            tone: 'neutral',
             text: `figma-drop ${status.version} is up to date.`,
             buttons: dismiss('Dismiss'),
           }
         : null;
     case 'available':
       return {
-        tone: 'news',
+        tone: 'neutral',
         text: `figma-drop ${status.release.version} is available.`,
         notes: status.release.notes,
         buttons: (
@@ -176,13 +207,13 @@ function lineFor(status: UpdateStatus, act: Actions): Line | null {
       };
     case 'downloading':
       return {
-        tone: 'progress',
+        tone: 'neutral',
         busy: true,
         text: `Downloading figma-drop ${status.release.version}…`,
       };
     case 'ready':
       return {
-        tone: 'news',
+        tone: 'neutral',
         text: `figma-drop ${status.release.version} is ready to install.`,
         buttons: (
           <>
@@ -195,14 +226,14 @@ function lineFor(status: UpdateStatus, act: Actions): Line | null {
       };
     case 'installing':
       return {
-        tone: 'progress',
+        tone: 'neutral',
         busy: true,
         text: `Restarting figma-drop to install ${status.release.version}…`,
       };
     case 'failed':
       return status.origin === 'user'
         ? {
-            tone: 'problem',
+            tone: 'error',
             text: status.message,
             buttons: (
               <>
