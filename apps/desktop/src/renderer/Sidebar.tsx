@@ -3,19 +3,17 @@ import { useId, type ReactNode } from 'react';
 import type { ProjectId } from './bridge.ts';
 import { InboxIcon } from './Icons.tsx';
 import type { LibraryView } from './libraryView.ts';
-import { color, leading, radius, space, text } from './tokens.stylex.ts';
+import { color, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { DragStrip, Truncate, shared } from './ui.tsx';
 import { useListNavigation } from './useListNavigation.ts';
 
 const INBOX: unique symbol = Symbol('unidentified');
 type RowId = ProjectId | typeof INBOX;
 
+// Rows and dividers adapted from Voice's sidebar under MIT, see THIRD_PARTY_NOTICES.md.
 const styles = stylex.create({
   sidebar: {
     backgroundColor: color.sidebar,
-    borderRightColor: color.border,
-    borderRightStyle: 'solid',
-    borderRightWidth: '1px',
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
@@ -24,59 +22,63 @@ const styles = stylex.create({
   nav: { display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 },
   list: { display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 },
   files: {
+    display: 'flex',
+    flexDirection: 'column',
     flexGrow: 1,
     minHeight: 0,
     overflowY: 'auto',
     paddingBottom: space.sm,
     paddingInline: space.sm,
+    rowGap: space.xxs,
   },
   heading: {
     color: color.mutedForeground,
     fontSize: text.xs,
+    fontWeight: 500,
     lineHeight: leading.xs,
-    fontWeight: 600,
-    paddingBottom: space.xxs,
-    paddingInline: space.sm,
+    paddingBlock: '6px',
+    paddingInline: '10px',
   },
-  none: { color: color.mutedForeground, paddingBlock: space.xxs, paddingInline: space.sm },
+  none: { color: color.mutedForeground, paddingBlock: '6px', paddingInline: '10px' },
   row: {
     alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':hover': `color-mix(in srgb, ${color.foreground} 6%, transparent)`,
-    },
-    borderRadius: radius.xs,
-    color: color.foreground,
+    backgroundColor: { default: 'transparent', ':hover': color.sidebarRowHover },
+    borderRadius: radius.medium,
+    boxSizing: 'border-box',
+    color: { default: color.mutedForeground, ':hover': color.foreground },
     columnGap: space.sm,
     cursor: 'default',
     display: 'flex',
-    minHeight: '28px',
-    paddingBlock: space.xxs,
-    paddingInline: space.sm,
+    flexShrink: 0,
+    fontWeight: 500,
+    minHeight: '32px',
+    paddingBlock: '6px',
+    paddingInline: '10px',
+    transitionDuration: { default: motion.fast, [motion.reduced]: '0s' },
+    transitionProperty: 'background-color, color',
+    transitionTimingFunction: motion.ease,
   },
   selected: {
-    backgroundColor: {
-      default: `color-mix(in srgb, ${color.primary} 16%, transparent)`,
-      ':hover': `color-mix(in srgb, ${color.primary} 16%, transparent)`,
-    },
-    fontWeight: 600,
+    backgroundColor: { default: color.sidebarRowSelected, ':hover': color.sidebarRowSelected },
+    color: { default: color.foreground, ':hover': color.foreground },
   },
   rowText: { flexGrow: 1, minWidth: 0 },
-  hint: { color: color.mutedForeground, fontWeight: 400 },
-  count: { color: color.mutedForeground, flexShrink: 0, fontVariantNumeric: 'tabular-nums' },
-  onSelected: { color: color.foreground },
+  hint: { fontWeight: 400, opacity: 0.8 },
+  count: { flexShrink: 0, fontVariantNumeric: 'tabular-nums', fontWeight: 400 },
   inbox: {
     borderTopColor: color.border,
     borderTopStyle: 'solid',
     borderTopWidth: '1px',
     flexShrink: 0,
-    padding: space.sm,
+    marginInline: space.sm,
+    paddingBlock: space.sm,
   },
   skeleton: {
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
-    padding: space.base,
+    paddingBlock: space.sm,
+    paddingInline: '18px',
     rowGap: space.md,
   },
   bar: {
@@ -155,19 +157,10 @@ export function LibraryList({
             <span {...stylex.props(styles.rowText)}>
               <Truncate text={project.name} />
               {project.keyHint && (
-                <Truncate
-                  text={project.keyHint}
-                  style={[
-                    shared.mono,
-                    styles.hint,
-                    project.id === selectedRow && styles.onSelected,
-                  ]}
-                />
+                <Truncate text={project.keyHint} style={[shared.mono, styles.hint]} />
               )}
             </span>
-            <span {...stylex.props(styles.count, project.id === selectedRow && styles.onSelected)}>
-              {project.nodeCount}
-            </span>
+            <span {...stylex.props(styles.count)}>{project.nodeCount}</span>
           </div>
         ))}
       </div>
@@ -178,9 +171,7 @@ export function LibraryList({
         >
           <InboxIcon />
           <span {...stylex.props(styles.rowText)}>Unidentified</span>
-          <span {...stylex.props(styles.count, selectedRow === INBOX && styles.onSelected)}>
-            {view.unidentifiedCount}
-          </span>
+          <span {...stylex.props(styles.count)}>{view.unidentifiedCount}</span>
         </div>
       </div>
     </div>
