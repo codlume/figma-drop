@@ -79,7 +79,7 @@ test('publishes the zip, then a feed that offers it', async () => {
     version: '0.4.0',
     name: 'figma-drop 0.4.0',
     notes: 'Notes for 0.4.0',
-    pub_date: '2026-12-02T00:00:00.000Z',
+    pub_date: '2026-12-02T00:00:00Z',
     url: `${baseUrl}/${zipKey('0.4.0')}`,
     sha256: sha256(zip),
     size: zip.length,
@@ -89,7 +89,7 @@ test('publishes the zip, then a feed that offers it', async () => {
     releases: [{ version: '0.4.0', updateTo: entry }],
     releaseNotes: 'Notes for 0.4.0',
     releaseHistory: [
-      { version: '0.4.0', pub_date: '2026-12-02T00:00:00.000Z', notes: 'Notes for 0.4.0' },
+      { version: '0.4.0', pub_date: '2026-12-02T00:00:00Z', notes: 'Notes for 0.4.0' },
     ],
   });
 });
@@ -194,7 +194,7 @@ test('history carries forward, newest first, capped at ten', async () => {
   );
   assert.deepEqual(feed.releaseHistory[3], {
     version: '0.9.0',
-    pub_date: '2026-12-09T00:00:00.000Z',
+    pub_date: '2026-12-09T00:00:00Z',
     notes: 'Notes for 0.9.0',
   });
 });
@@ -207,8 +207,8 @@ test('history starts from the current release of a feed that has none', async ()
   store.objects.set(FEED, Buffer.from(JSON.stringify(legacy)));
   await publish(store, '0.5.0', { now: day(5) });
   assert.deepEqual(feedOf(store).releaseHistory, [
-    { version: '0.5.0', pub_date: '2026-12-05T00:00:00.000Z', notes: 'Notes for 0.5.0' },
-    { version: '0.4.0', pub_date: '2026-12-04T00:00:00.000Z', notes: 'Notes for 0.4.0' },
+    { version: '0.5.0', pub_date: '2026-12-05T00:00:00Z', notes: 'Notes for 0.5.0' },
+    { version: '0.4.0', pub_date: '2026-12-04T00:00:00Z', notes: 'Notes for 0.4.0' },
   ]);
 });
 

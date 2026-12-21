@@ -170,7 +170,8 @@ export async function publishUpdate({ store, version, baseUrl, zip, notes, now }
     version,
     name: `figma-drop ${version}`,
     notes,
-    pub_date: now.toISOString(),
+    // Whole seconds, the only form Squirrel.Mac's date parser reads.
+    pub_date: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     url: `${baseUrl}/${zipKey}`,
     sha256: sha256(zip),
     size: zip.length,
