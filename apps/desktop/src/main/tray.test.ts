@@ -39,7 +39,6 @@ const idleController: ReceiverController = {
   onStatus: () => () => {},
 };
 
-// Labelled fake: it stands in for the updater, whose own tests cover how it moves between states.
 function fakeUpdater(initial: UpdateStatus) {
   let status = initial;
   const listeners = new Set<(status: UpdateStatus) => void>();

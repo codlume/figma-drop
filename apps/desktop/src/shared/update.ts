@@ -1,13 +1,10 @@
 export type UpdateRelease = {
   readonly version: string;
   readonly name: string | null;
-  // Markdown from the feed. The window shows it as plain text only.
   readonly notes: string | null;
   readonly pubDate: string | null;
 };
 
-// A startup check stays quiet in the window unless it finds an update. A check the user asked for
-// always answers there.
 export type UpdateOrigin = 'startup' | 'user';
 
 export type UpdateFailure =

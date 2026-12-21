@@ -1,7 +1,6 @@
 import type { UpdateRelease } from '../shared/update.ts';
 
 export type UpdateConfig = {
-  // No trailing slash. Release zips must live under `${updateUrl}/releases/`.
   readonly updateUrl: string;
   readonly feedUrl: string;
 };
@@ -11,7 +10,6 @@ type Version = readonly [number, number, number];
 const CHANNEL = /^[a-z]+$/;
 
 const FEED_TIMEOUT_MS = 15_000;
-// The feed carries notes for at most ten releases, so anything near this is not our feed.
 const MAX_FEED_BYTES = 1024 * 1024;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -20,8 +18,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const optionalText = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : null;
 
-// Accepts a URL only in the exact form the URL parser would print it, so credentials, a query, a
-// fragment, a default port, dot segments, and case or escaping tricks all fail the comparison.
 function canonicalBase(value: unknown, protocol: 'https:' | 'http:'): string | null {
   if (typeof value !== 'string' || value.endsWith('/')) return null;
   let url: URL;
@@ -39,8 +35,6 @@ const configFor = (updateUrl: string, channel: string): UpdateConfig => ({
   feedUrl: `${updateUrl}/channels/${channel}/mac-arm64/releases.json`,
 });
 
-// Only a packaged Apple silicon build whose package.json carries release metadata checks for
-// updates. A development build, or a build without valid metadata, never does.
 export function readUpdateConfig({
   isPackaged,
   platform,
@@ -61,7 +55,6 @@ export function readUpdateConfig({
   return base === null ? null : configFor(base, channel);
 }
 
-// Test mode only, which a packaged app never enters: a mock feed on this Mac's loopback address.
 export function testUpdateConfig(updateUrl: string): UpdateConfig | null {
   const base = canonicalBase(updateUrl, 'http:');
   if (base === null) return null;
@@ -69,13 +62,11 @@ export function testUpdateConfig(updateUrl: string): UpdateConfig | null {
   return hostname === '127.0.0.1' && port !== '' ? configFor(base, 'stable') : null;
 }
 
-// X.Y.Z with plain digits only, as release-please writes and Squirrel compares.
 export function parseVersion(value: unknown): Version | null {
   const match = typeof value === 'string' ? /^(\d{1,9})\.(\d{1,9})\.(\d{1,9})$/.exec(value) : null;
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
-// False when either side is not X.Y.Z.
 export function isNewer(candidate: string, current: string): boolean {
   const next = parseVersion(candidate);
   const now = parseVersion(current);
@@ -94,8 +85,6 @@ function isUnder(url: string, prefix: string): boolean {
   }
 }
 
-// The feed is hostile input. Only the entry the feed names as current counts, and its zip must sit
-// under this build's own release path.
 export function parseFeed(text: string, updateUrl: string): UpdateRelease | null {
   let feed: unknown;
   try {
@@ -121,8 +110,6 @@ export function parseFeed(text: string, updateUrl: string): UpdateRelease | null
   };
 }
 
-// Rejects on a transport failure or a non-2xx answer. A body over the size cap reads as empty, which
-// fails to parse like any other feed that is not ours.
 export async function fetchFeedText(
   fetch: (url: string, init: RequestInit) => Promise<Response>,
   url: string,

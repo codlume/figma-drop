@@ -43,7 +43,6 @@ const receiver = {
 
 const CHECKING: UpdateStatus = { state: 'checking', origin: 'user' };
 
-// Labelled fake: it stands in for the updater, whose own tests cover its states.
 const updater = {
   status: () => ({ state: 'idle' }),
   check: vi.fn(async () => CHECKING),
@@ -180,7 +179,6 @@ describe('update commands', () => {
     updater,
     desktop: fakeDesktop(),
   });
-  // The renderer reaches these through `invoke`, so it can send any arguments at all.
   const unchecked = commands as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
 
   it('reads the status', async () => {

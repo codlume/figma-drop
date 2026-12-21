@@ -48,8 +48,6 @@ const styles = stylex.create({
   },
 });
 
-// Release notes arrive as Markdown. They render as plain text, so link targets and emphasis marks
-// would only be noise.
 function plainNotes(markdown: string): string {
   return markdown
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -68,10 +66,6 @@ type Line = {
   readonly notes?: string | null;
 };
 
-/**
- * The window's view of an update. A check the user did not ask for stays quiet unless it finds an
- * update. Every button here unmounts as it is pressed, so each hands focus back first.
- */
 export function UpdateBanner({
   updates,
   returnFocus,
@@ -83,14 +77,16 @@ export function UpdateBanner({
   const { status } = updates;
   if (status === null || updates.dismissed) return null;
 
-  const press = (action: () => void) => () => {
+  const focusingFirst = (action: () => void) => () => {
     returnFocus();
     action();
   };
   const line = lineFor(status, {
-    dismiss: press(updates.dismiss),
-    download: press(updates.download),
-    retry: press(status.state === 'failed' && status.release ? updates.download : updates.check),
+    dismiss: focusingFirst(updates.dismiss),
+    download: focusingFirst(updates.download),
+    retry: focusingFirst(
+      status.state === 'failed' && status.release ? updates.download : updates.check,
+    ),
     restart: () => setConfirming(true),
   });
   if (line === null) return null;

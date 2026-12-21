@@ -10,7 +10,6 @@ export type Runtime = {
   port: number;
   testMode: boolean;
   devServerUrl: string | null;
-  // Test mode only: the base URL of a mock update feed.
   testUpdateUrl: string | null;
 };
 

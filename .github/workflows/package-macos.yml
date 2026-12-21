@@ -77,7 +77,6 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash scripts/ci-import-signing.sh
-      # The app checks for updates at this URL. While the variable is unset, the app never checks.
       - name: Sign, notarize, and staple the app
         env:
           FIGMA_DROP_UPDATE_URL: ${{ vars.RELEASE_BASE_URL }}

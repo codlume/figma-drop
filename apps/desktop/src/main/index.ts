@@ -34,7 +34,6 @@ import { createUpdater } from './updates.ts';
 import { createWindows } from './windows.ts';
 
 const QUIT_TIMEOUT_MS = 5_000;
-// Late enough to stay out of the way of startup, and the only automatic check: there is no timer.
 const STARTUP_UPDATE_CHECK_MS = 15_000;
 
 const runtime = resolveRuntime(process.env, {
@@ -62,7 +61,9 @@ async function updateConfig() {
   });
 }
 
-const writeError = (path: string) =>
+const appBundleOf = (executable: string) => NodePath.resolve(executable, '../../..');
+
+const writeErrno = (path: string) =>
   access(path, constants.W_OK).then(
     () => null,
     (error: NodeJS.ErrnoException) => error.code ?? 'UNKNOWN',
@@ -107,7 +108,6 @@ async function main() {
     settingsPath: NodePath.join(runtime.userData, 'settings.json'),
     controller,
   });
-  // Bounded, so a receiver that never stops cannot keep the app from quitting.
   const stopReceiver = () => {
     const timeout = new Promise((resolve) => setTimeout(resolve, QUIT_TIMEOUT_MS));
     const stopped = receiver.stop().catch((error: unknown) => {
@@ -124,10 +124,9 @@ async function main() {
     squirrel: runtime.testMode
       ? createTestSquirrel({ currentVersion, quit: () => app.quit() })
       : autoUpdater,
-    // `Contents/MacOS/<executable>` inside the bundle Squirrel replaces.
-    appBundlePath: NodePath.resolve(process.execPath, '../../..'),
-    writeError,
-    beforeInstall: stopReceiver,
+    appBundlePath: appBundleOf(process.execPath),
+    writeErrno,
+    stopReceiver,
   });
 
   const commands = createCommands({
@@ -154,7 +153,6 @@ async function main() {
   updater.onStatus((status) => windows.send(IPC.updateStatusChanged, status));
 
   const show = () => void windows.show();
-  // The window shows the banner again for any status it receives, including this repeat.
   const revealUpdate = () =>
     void windows.show().then((loaded) => {
       if (loaded) windows.send(IPC.updateStatusChanged, updater.status());

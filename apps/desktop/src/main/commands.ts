@@ -74,7 +74,6 @@ export function createCommands({
       if (typeof enabled !== 'boolean') throw new TypeError('setEnabled takes a boolean.');
       return receiver.setEnabled(enabled);
     },
-    // The window can only ask. The updater decides whether its current state allows the command.
     [IPC.updateStatus]: async () => updater.status(),
     [IPC.updateCheck]: () => updater.check('user'),
     [IPC.updateDownload]: () => updater.download(),

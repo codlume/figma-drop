@@ -31,7 +31,6 @@ import { entitlementProblems, readEntitlements } from './signing.mjs';
 const repoDir = fileURLToPath(new URL('..', import.meta.url));
 const VERSION = '1.2.3';
 const hasCompiler = () => spawnSync('cc', ['--version'], { stdio: 'ignore' }).status === 0;
-// The update zip needs only the fixture app, not dmgbuild.
 const skipZip =
   process.platform !== 'darwin'
     ? 'The app is zipped on macOS only.'
@@ -277,7 +276,6 @@ describe('update zip from a synthetic app', { skip: skipZip }, () => {
 
   const verify = (zip) =>
     verifyUpdateZip(zip, { version: VERSION, signing: 'ad-hoc', buildDir: fixture.buildDir });
-  // Stages `figma-drop.app`, after `change` edits the copy, and zips the folder's contents.
   function stagedZip(name, change, dittoFlags = ['--norsrc']) {
     const source = join(dir, `${name}-source`);
     mkdirSync(source);

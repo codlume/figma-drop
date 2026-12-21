@@ -4,8 +4,6 @@ import type { Unsubscribe } from '../shared/ipc.ts';
 import type { UpdateFailure, UpdateOrigin, UpdateRelease, UpdateStatus } from '../shared/update.ts';
 import { isNewer, parseFeed, parseVersion, type UpdateConfig } from './update-source.ts';
 
-// The slice of Electron's `autoUpdater` this module drives. Squirrel.Mac downloads the zip itself,
-// checks it against this app's code signature, and installs it as the app quits.
 export type Squirrel = {
   setFeedURL(options: { url: string; serverType: 'json' }): void;
   checkForUpdates(): void;
@@ -16,24 +14,18 @@ export type Squirrel = {
 };
 
 export type UpdaterDeps = {
-  // Null turns updates off.
   config: UpdateConfig | null;
   currentVersion: string;
-  // Resolves the feed body, and rejects when the server cannot be reached or answers an error.
   fetchFeed(url: string): Promise<string>;
   squirrel: Squirrel;
   appBundlePath: string;
-  // Resolves the errno code a write to `path` would fail with, or null when it is writable.
-  writeError(path: string): Promise<string | null>;
-  // Stops the receiver so its port is free before the app quits to install. Never rejects.
-  beforeInstall(): Promise<void>;
+  writeErrno(path: string): Promise<string | null>;
+  stopReceiver(): Promise<void>;
 };
 
-// Each command is a no-op that returns the current status when the current state does not accept it.
 export type Updater = {
   status(): UpdateStatus;
   onStatus(listener: (status: UpdateStatus) => void): Unsubscribe;
-  // Reads the feed only. It never downloads.
   check(origin: UpdateOrigin): Promise<UpdateStatus>;
   download(): Promise<UpdateStatus>;
   install(): Promise<UpdateStatus>;
@@ -125,8 +117,7 @@ export function createUpdater(deps: UpdaterDeps): Updater {
   let status: UpdateStatus = { state: 'idle' };
   const listeners = new Set<(status: UpdateStatus) => void>();
 
-  // Returns whether the event moved the machine. A command runs its effects only when it did.
-  const apply = (event: UpdateEvent): boolean => {
+  const applied = (event: UpdateEvent): boolean => {
     const next = transition(status, event, currentVersion);
     if (next === status) return false;
     status = next;
@@ -141,23 +132,22 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     if (error.domain === SQUIRREL_ERROR_DOMAIN && error.code === SQUIRREL_READ_ONLY_VOLUME) {
       return 'read-only-volume';
     }
-    const parentError = await deps.writeError(NodePath.dirname(deps.appBundlePath));
+    const parentError = await deps.writeErrno(NodePath.dirname(deps.appBundlePath));
     return parentError === null ? 'download' : 'not-writable';
   };
 
-  // Checked before Squirrel starts, because Squirrel's own errors for these are vague or late.
   const locationProblem = async (): Promise<UpdateFailure | null> => {
     if (deps.appBundlePath.includes('/AppTranslocation/')) return 'translocated';
-    return (await deps.writeError(deps.appBundlePath)) === 'EROFS' ? 'read-only-volume' : null;
+    return (await deps.writeErrno(deps.appBundlePath)) === 'EROFS' ? 'read-only-volume' : null;
   };
 
-  squirrel.on('update-downloaded', () => apply({ type: 'downloaded' }));
-  squirrel.on('update-not-available', () => apply({ type: 'not-available' }));
+  squirrel.on('update-downloaded', () => applied({ type: 'downloaded' }));
+  squirrel.on('update-not-available', () => applied({ type: 'not-available' }));
   squirrel.on('error', (error: SquirrelError) => {
     console.error('The update failed', error);
     const during = status;
     void failureOf(error).then((reason) => {
-      if (status === during) apply({ type: 'fail', reason });
+      if (status === during) applied({ type: 'fail', reason });
     });
   });
 
@@ -168,17 +158,17 @@ export function createUpdater(deps: UpdaterDeps): Updater {
       return () => listeners.delete(listener);
     },
     async check(origin) {
-      if (!apply({ type: 'check', origin })) return status;
+      if (!applied({ type: 'check', origin })) return status;
       let text: string;
       try {
         text = await deps.fetchFeed(config.feedUrl);
       } catch (error) {
         console.error('Could not read the update feed', error);
-        apply({ type: 'fail', reason: 'network' });
+        applied({ type: 'fail', reason: 'network' });
         return status;
       }
       const release = parseFeed(text, config.updateUrl);
-      apply(
+      applied(
         release
           ? { type: 'checked', newer: isNewer(release.version, currentVersion) ? release : null }
           : { type: 'fail', reason: 'feed' },
@@ -186,12 +176,12 @@ export function createUpdater(deps: UpdaterDeps): Updater {
       return status;
     },
     async download() {
-      if (!apply({ type: 'download' })) return status;
+      if (!applied({ type: 'download' })) return status;
       const downloading = status;
       const problem = await locationProblem();
       if (status !== downloading) return status;
       if (problem) {
-        apply({ type: 'fail', reason: problem });
+        applied({ type: 'fail', reason: problem });
         return status;
       }
       try {
@@ -199,18 +189,18 @@ export function createUpdater(deps: UpdaterDeps): Updater {
         squirrel.checkForUpdates();
       } catch (error) {
         console.error('Could not start the update download', error);
-        apply({ type: 'fail', reason: 'download' });
+        applied({ type: 'fail', reason: 'download' });
       }
       return status;
     },
     async install() {
-      if (!apply({ type: 'install' })) return status;
-      await deps.beforeInstall();
+      if (!applied({ type: 'install' })) return status;
+      await deps.stopReceiver();
       try {
         squirrel.quitAndInstall();
       } catch (error) {
         console.error('Could not install the update', error);
-        apply({ type: 'fail', reason: 'install' });
+        applied({ type: 'fail', reason: 'install' });
       }
       return status;
     },

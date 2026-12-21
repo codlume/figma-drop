@@ -2,13 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FigmaDropApi, UpdateStatus } from './bridge.ts';
 
 type Shown = {
-  // Null until main answers, which shows nothing.
   readonly status: UpdateStatus | null;
   readonly dismissed: boolean;
 };
 
 export type UseUpdates = Shown & {
-  // Hides the banner until main sends a status again. The tray's update item sends one on purpose.
   readonly dismiss: () => void;
   readonly check: () => void;
   readonly download: () => void;
@@ -36,7 +34,6 @@ export function useUpdates(bridge: FigmaDropApi): UseUpdates {
     };
   }, [bridge]);
 
-  // Replies are not applied: main pushes every status it moves to, and the push is the one truth.
   const commands = useMemo(() => {
     const { updates } = bridge;
     return {

@@ -126,9 +126,6 @@ jobs:
           NOTICE
           gh release edit "${TAG}" --notes-file notes.md
 
-  # Publishes the update zip and the feed the app checks to Cloudflare R2, after the GitHub
-  # release has its assets. Until the `release` environment holds the R2 variables, it publishes
-  # nothing and reports not-configured.
   publish:
     needs: [release-please, upload]
     runs-on: ubuntu-latest
@@ -136,7 +133,6 @@ jobs:
     environment: release
     permissions:
       contents: read
-    # One feed, so publishes queue and never cancel each other.
     concurrency:
       group: release-publish-stable-mac-arm64
       cancel-in-progress: false

@@ -16,14 +16,12 @@ import {
 export const USAGE =
   'Usage: node scripts/release-publish.mjs --tag vX.Y.Z --artifacts <dir> --notes-file <path>';
 
-// Set all three to publish, or none to skip publishing.
 export const CONFIG_VARIABLES = ['RELEASE_BASE_URL', 'R2_ACCOUNT_ID', 'R2_BUCKET'];
 const CREDENTIAL_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'];
 
 export const HISTORY_LIMIT = 10;
 export const ZIP_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export const FEED_CACHE_CONTROL = 'no-store';
-// release.yml appends the install notice after this line. It is for GitHub readers, not the app.
 const INSTALL_NOTICE_MARKER = '<!-- figma-drop-install-notice -->';
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
 
@@ -54,7 +52,6 @@ export function parsePublishArgs(argv) {
   return { tag, version, artifactsDir: artifacts, notesFile };
 }
 
-// Returns null when publishing is not set up. A partial setup is a mistake, so it fails.
 export function readPublishConfig(env) {
   if (CONFIG_VARIABLES.every((name) => !env[name])) return null;
   const missing = [...CONFIG_VARIABLES, ...CREDENTIAL_VARIABLES].filter((name) => !env[name]);
@@ -64,7 +61,6 @@ export function readPublishConfig(env) {
     );
   }
   const { RELEASE_BASE_URL: baseUrl, R2_ACCOUNT_ID: accountId, R2_BUCKET: bucket } = env;
-  // The account id becomes a host name label in the R2 endpoint.
   if (!/^[A-Za-z0-9-]{1,63}$/.test(accountId)) {
     throw new Error(`R2_ACCOUNT_ID ${JSON.stringify(accountId)} is not an account id.`);
   }
@@ -95,7 +91,6 @@ export function compareVersions(left, right) {
 const isVersion = (value) => typeof value === 'string' && VERSION_PATTERN.test(value);
 const text = (value) => (typeof value === 'string' ? value : '');
 
-// The prior feed is untrusted input: anything other than a feed this script wrote stops the run.
 function readFeed(bytes) {
   let feed;
   try {
@@ -131,7 +126,6 @@ function releaseHistory(prior, entry) {
   }));
 }
 
-// Squirrel.Mac reads only the release that matches `currentRelease`.
 export function buildFeed(prior, entry) {
   return {
     currentRelease: entry.version,
@@ -141,7 +135,6 @@ export function buildFeed(prior, entry) {
   };
 }
 
-// The zip key is write-once. Its bytes are read back and hashed, so a key never holds two zips.
 async function putZipOnce(store, key, bytes) {
   const hash = sha256(bytes);
   const existing = await store.get(key);
@@ -162,8 +155,6 @@ async function putZipOnce(store, key, bytes) {
   }
 }
 
-// Writes the zip first and the feed last, so the feed never names a zip that is not there.
-// Returns one result word.
 export async function publishUpdate({ store, version, baseUrl, zip, notes, now }) {
   const zipKey = updateZipKey(version);
   const entry = {
@@ -181,7 +172,6 @@ export async function publishUpdate({ store, version, baseUrl, zip, notes, now }
   const order = prior ? compareVersions(version, prior.feed.currentRelease) : 1;
   if (order < 0) return 'skipped-older';
   if (order === 0) {
-    // A rerun differs only in its date, and in its notes if someone edited them.
     const same = ['url', 'sha256', 'size'].every((key) => prior.current[key] === entry[key]);
     if (!same) {
       throw new Error(
@@ -203,8 +193,6 @@ export async function publishUpdate({ store, version, baseUrl, zip, notes, now }
   return 'published';
 }
 
-// The zip must be the one SHA256SUMS.txt lists, which the upload job checked before the GitHub
-// release got it. Its app must check this feed, or a user who updates to it never updates again.
 export function readReleaseZip(artifactsDir, version, baseUrl) {
   const names = artifactNames(version, { kind: 'release' }, 'developer-id');
   const zip = readFileSync(join(artifactsDir, names.update));
@@ -232,7 +220,6 @@ export function readReleaseZip(artifactsDir, version, baseUrl) {
   return zip;
 }
 
-// The AWS CLI moves object bytes through files, so each call gets a fresh one.
 function withFile(use) {
   const dir = mkdtempSync(join(process.env.RUNNER_TEMP || tmpdir(), 'figma-drop-r2-'));
   try {
@@ -242,8 +229,6 @@ function withFile(use) {
   }
 }
 
-// Cloudflare R2 through its S3 API and the AWS CLI, which reads AWS_ACCESS_KEY_ID and
-// AWS_SECRET_ACCESS_KEY from the environment.
 export function r2Store({ accountId, bucket }) {
   const endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
   const aws = (...args) =>

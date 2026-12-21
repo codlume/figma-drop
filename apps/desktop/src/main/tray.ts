@@ -18,8 +18,6 @@ const group = (label: string, click?: () => void): MenuItemConstructorOptions[] 
   click ? { id: 'updates', label, click } : { id: 'updates', label, enabled: false },
 ];
 
-// The window carries the details and the restart confirmation, so the tray only checks, reports
-// progress, or leads there.
 function updateItem(status: UpdateStatus, actions: UpdateActions): MenuItemConstructorOptions[] {
   switch (status.state) {
     case 'disabled':
@@ -51,7 +49,6 @@ export function createAppTray({
   receiver: ReceiverSwitch;
   updater: Updater;
   open(): void;
-  // Opens the window with the update banner showing, even one the user dismissed there.
   revealUpdate(): void;
   quit(): void;
 }): AppTray {

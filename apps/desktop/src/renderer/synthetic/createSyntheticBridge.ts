@@ -222,7 +222,6 @@ export function createSyntheticBridge(options: SyntheticOptions = {}): Synthetic
     for (const listener of updateListeners) listener(next);
   };
 
-  // Walks the same states main does, with no network and nothing installed.
   async function moveUpdate(
     accepts: readonly UpdateStatus['state'][],
     during: UpdateStatus,

@@ -9,9 +9,6 @@ type MockFeed = {
   releases: { version: string; updateTo: { url: string; sha256: string; size: number } }[];
 };
 
-// Test mode only, which a packaged app never enters. Squirrel.Mac must never run on the development
-// Electron binary, so this stands in for it: it downloads the zip the feed names and checks its size
-// and SHA-256, but installs nothing. `quitAndInstall` quits through the app's real quit path.
 export function createTestSquirrel({
   currentVersion,
   quit,

@@ -28,7 +28,6 @@ const day = (n) => new Date(Date.UTC(2026, 11, n));
 const scratch = mkdtempSync(join(tmpdir(), 'figma-drop-publish-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-// An in-memory R2. `readBack` can change what a get returns right after a put.
 function memoryStore({ readBack } = {}) {
   const objects = new Map();
   const puts = [];
@@ -288,8 +287,6 @@ test('parsePublishArgs takes a vX.Y.Z tag, the artifacts folder, and the notes f
   }
 });
 
-// A release artifact folder whose zip holds the app's package.json, with `release` as its
-// figmaDropRelease.
 function artifactsDir(name, version, { release = feedRelease, listed = 'zip' } = {}) {
   const dir = join(scratch, name);
   const appPackage = join(dir, 'stage/figma-drop.app/Contents/Resources/app/package.json');
@@ -342,7 +339,6 @@ test('readReleaseZip refuses an app that would not check this feed after updatin
   }
 });
 
-// A stand-in for the AWS CLI that keeps objects in a folder and logs each put-object call.
 const fakeBin = join(scratch, 'bin');
 const fakeBucket = join(scratch, 'r2');
 mkdirSync(fakeBin);

@@ -40,8 +40,6 @@ if (process.platform !== 'darwin' || process.arch !== 'arm64') {
   throw new Error(`The local app is macOS arm64 only, not ${process.platform} ${process.arch}.`);
 }
 const signing = signingFromEnv(process.env);
-// Checked before the build, so a bad URL fails fast. Without this metadata the app never checks
-// for updates.
 const figmaDropRelease = releaseMetadata(signing.mode, process.env[UPDATE_URL_VARIABLE]);
 if (process.env[UPDATE_URL_VARIABLE] && !figmaDropRelease) {
   console.log(`${UPDATE_URL_VARIABLE} is set, but an ad-hoc build never checks for updates.`);

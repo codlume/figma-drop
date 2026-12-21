@@ -43,7 +43,6 @@ const RELEASE = {
   pubDate: '2026-12-01T10:00:00.000Z',
 };
 
-// Labelled fake: it stands in for Electron's autoUpdater, which cannot run under Node.
 function fakeSquirrel() {
   const events = new EventEmitter();
   const squirrel = {
@@ -69,14 +68,13 @@ function setup(overrides: Partial<UpdaterDeps> = {}) {
     fetchFeed: vi.fn(async () => feed('0.4.0')),
     squirrel: fake.squirrel,
     appBundlePath: BUNDLE,
-    writeError: vi.fn(async () => null),
-    beforeInstall: vi.fn(async () => {}),
+    writeErrno: vi.fn(async () => null),
+    stopReceiver: vi.fn(async () => {}),
     ...overrides,
   };
   const updater = createUpdater(deps);
   const seen: UpdateStatus[] = [];
   updater.onStatus((status) => seen.push(status));
-  // Resolves on the next status in `state`, the signal an asynchronous Squirrel event gives.
   const reaches = (state: UpdateStatus['state']) =>
     new Promise<UpdateStatus>((resolve) => {
       const off = updater.onStatus((status) => {
@@ -244,14 +242,14 @@ describe('download', () => {
   });
 
   it('refuses an app on a read-only volume before Squirrel starts', async () => {
-    const { updater, squirrel } = setup({ writeError: async () => 'EROFS' });
+    const { updater, squirrel } = setup({ writeErrno: async () => 'EROFS' });
     await updater.check('startup');
     expect(await updater.download()).toMatchObject({ reason: 'read-only-volume' });
     expect(squirrel.checkForUpdates).not.toHaveBeenCalled();
   });
 
   it('lets Squirrel try an app the user cannot write to, since it asks for an admin', async () => {
-    const { updater, squirrel } = setup({ writeError: async () => 'EACCES' });
+    const { updater, squirrel } = setup({ writeErrno: async () => 'EACCES' });
     await updater.check('startup');
     expect(await updater.download()).toMatchObject({ state: 'downloading' });
     expect(squirrel.checkForUpdates).toHaveBeenCalledTimes(1);
@@ -263,10 +261,10 @@ describe('download', () => {
     ['code 8 from another domain', 8, 'NSURLErrorDomain', null, 'download'],
     ['any other error', undefined, undefined, null, 'download'],
   ])('maps %s to %s', async (_label, code, domain, parentError, reason) => {
-    const writeError = vi.fn(async (path: string) =>
+    const writeErrno = vi.fn(async (path: string) =>
       path === '/Applications' ? parentError : null,
     );
-    const { updater, fail, reaches } = setup({ writeError });
+    const { updater, fail, reaches } = setup({ writeErrno });
     await updater.check('startup');
     await updater.download();
     const failed = reaches('failed');
@@ -318,14 +316,14 @@ describe('install', () => {
     const { updater, squirrel, deps } = setup();
     await updater.check('startup');
     expect(await updater.install()).toEqual({ state: 'available', release: RELEASE });
-    expect(deps.beforeInstall).not.toHaveBeenCalled();
+    expect(deps.stopReceiver).not.toHaveBeenCalled();
     expect(squirrel.quitAndInstall).not.toHaveBeenCalled();
   });
 
   it('stops the receiver before Squirrel quits to install', async () => {
     const { updater, squirrel, deps } = await ready();
     const stopped = Promise.withResolvers<void>();
-    vi.mocked(deps.beforeInstall).mockReturnValue(stopped.promise);
+    vi.mocked(deps.stopReceiver).mockReturnValue(stopped.promise);
 
     const installing = updater.install();
     expect(updater.status()).toEqual({ state: 'installing', release: RELEASE });
@@ -340,7 +338,7 @@ describe('install', () => {
   it('installs once when asked twice', async () => {
     const { updater, squirrel, deps } = await ready();
     await Promise.all([updater.install(), updater.install()]);
-    expect(deps.beforeInstall).toHaveBeenCalledTimes(1);
+    expect(deps.stopReceiver).toHaveBeenCalledTimes(1);
     expect(squirrel.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 

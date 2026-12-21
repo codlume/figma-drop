@@ -26,7 +26,6 @@ export interface FigmaDropApi {
     onStatus(listener: (status: ReceiverStatus) => void): Unsubscribe;
     setEnabled(enabled: boolean): Promise<ReceiverStatus>;
   };
-  // Commands return the status once main has acted. Every change also arrives through `onStatus`.
   updates: {
     getStatus(): Promise<UpdateStatus>;
     onStatus(listener: (status: UpdateStatus) => void): Unsubscribe;

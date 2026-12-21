@@ -30,10 +30,7 @@ export const confirmText = stylex.create({
   body: { color: color.textMuted, marginBottom: 0, marginTop: space.xs },
 });
 
-/**
- * A modal that opens with Cancel focused, so Return never confirms by accident. Closing natively
- * before calling out hands focus back to the button that opened it.
- */
+/** Closing natively before calling out hands focus back to the button that opened the dialog. */
 export function ConfirmDialog({
   title,
   confirm,

@@ -1,6 +1,3 @@
-// Drives the dev app in test mode against a mock update feed on 127.0.0.1. Real Squirrel never runs
-// here: test mode swaps in a stand-in that downloads and checks the zip, then quits through the
-// app's real quit path. Run from the repo root: node proof/updates/verify-updates.mjs
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -34,11 +31,9 @@ App.log = (line) => appOutput.push(line);
 const currentVersion = JSON.parse(readFileSync(join(desktopDir, 'package.json'), 'utf8')).version;
 const [major, minor] = currentVersion.split('.').map(Number);
 const nextVersion = `${major}.${minor + 1}.0`;
-// Synthetic bytes, not an app: the stand-in checks size and SHA-256 and installs nothing.
 const zip = Buffer.from(`synthetic figma-drop ${nextVersion} update\n`.repeat(4096));
 const zipSha256 = createHash('sha256').update(zip).digest('hex');
 
-// One mock serves both runs. `mode` decides what the feed answers.
 const mock = { mode: 'ok', feedDelayMs: 0, zipDelayMs: 0, requests: [] };
 let launchedAt = 0;
 
@@ -122,7 +117,6 @@ async function waitForBanner(page, text) {
   }, `the update banner to say "${text}"`);
 }
 
-// Clicks the centre of an element the way a pointer does, so React's own handlers run.
 async function clickElement(page, find, label) {
   const point = await page.evaluate(`(() => {
     const element = ${find};
@@ -334,7 +328,6 @@ async function availableThenInstall(base) {
 
   await step('confirming stops the receiver and the app exits through its quit path', async () => {
     assert((await app.listeningPorts()).includes(port), 'the app holds the test port before');
-    // The app may exit before CDP answers the click's last event.
     await clickButton(page, 'Restart', "document.querySelector('dialog[open]')").catch((error) => {
       if (!/CDP socket/.test(error.message)) throw error;
     });
