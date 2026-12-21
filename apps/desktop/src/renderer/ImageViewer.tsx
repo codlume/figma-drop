@@ -14,7 +14,7 @@ import {
   zoomOut,
 } from './imageZoom.ts';
 import { UntrustedImage } from './PreviewImage.tsx';
-import { color, leading, motion, space, text } from './tokens.stylex.ts';
+import { color, font, leading, motion, space, text } from './tokens.stylex.ts';
 import { Button, Truncate, shared, surfaces } from './ui.tsx';
 
 type Drag = {
@@ -40,12 +40,14 @@ const styles = stylex.create({
     animationName: { default: appear, [motion.reduced]: 'none' },
     animationTimingFunction: motion.easeOut,
     boxSizing: 'border-box',
+    fontFamily: font.sans,
     height: 'auto',
     inset: { default: space.xl, '@media (max-width: 960px)': space.lg },
     margin: 0,
     maxHeight: 'none',
     maxWidth: 'none',
     overflow: 'hidden',
+    WebkitFontSmoothing: 'antialiased',
     // Children cover the whole box, so a click that lands on the dialog itself is on the backdrop.
     padding: 0,
     width: 'auto',
@@ -60,29 +62,31 @@ const styles = stylex.create({
     display: 'flex',
     flexShrink: 0,
     paddingBlock: space.sm,
-    paddingInline: space.md,
+    paddingInlineEnd: space.sm,
+    paddingInlineStart: space.base,
   },
   title: {
     flexGrow: 1,
-    fontSize: text.base,
-    lineHeight: leading.base,
+    fontSize: text.sm,
+    lineHeight: leading.sm,
     fontWeight: 600,
     margin: 0,
     minWidth: 0,
   },
-  toolbar: { alignItems: 'center', columnGap: space.xxs, display: 'flex', flexShrink: 0 },
+  toolbar: { alignItems: 'center', columnGap: '2px', display: 'flex', flexShrink: 0 },
+  modes: { columnGap: space.xxs, display: 'flex', marginInlineStart: space.xs },
   readout: {
     color: color.mutedForeground,
     fontSize: text.xs,
     lineHeight: leading.xs,
     fontVariantNumeric: 'tabular-nums',
-    minWidth: '44px',
+    minWidth: '40px',
     textAlign: 'center',
   },
   separator: {
     backgroundColor: color.border,
     height: '16px',
-    marginInline: space.xxs,
+    marginInline: space.sm,
     width: '1px',
   },
   stage: {
@@ -236,6 +240,7 @@ export function ImageViewer({
           </h2>
           <div {...stylex.props(styles.toolbar)}>
             <Button
+              variant="icon"
               icon={<MinusIcon />}
               aria-label="Zoom out"
               aria-keyshortcuts="-"
@@ -246,28 +251,32 @@ export function ImageViewer({
               {natural === null ? '' : `${Math.round(scale * 100)}%`}
             </output>
             <Button
+              variant="icon"
               icon={<PlusIcon />}
               aria-label="Zoom in"
               aria-keyshortcuts="="
               disabled={natural === null || !canZoomIn(scale)}
               onClick={stepIn}
             />
-            <Button
-              aria-pressed={zoom.kind === 'fit'}
-              aria-keyshortcuts="0"
-              onClick={() => changeZoom(fitZoom)}
-            >
-              Fit
-            </Button>
-            <Button
-              aria-pressed={zoom.kind === 'scale' && zoom.scale === 1}
-              aria-keyshortcuts="1"
-              onClick={() => changeZoom(actualSize)}
-            >
-              100%
-            </Button>
+            <div {...stylex.props(styles.modes)}>
+              <Button
+                aria-pressed={zoom.kind === 'fit'}
+                aria-keyshortcuts="0"
+                onClick={() => changeZoom(fitZoom)}
+              >
+                Fit
+              </Button>
+              <Button
+                aria-pressed={zoom.kind === 'scale' && zoom.scale === 1}
+                aria-keyshortcuts="1"
+                onClick={() => changeZoom(actualSize)}
+              >
+                100%
+              </Button>
+            </div>
             <div {...stylex.props(styles.separator)} aria-hidden="true" />
             <Button
+              variant="icon"
               icon={<CloseIcon />}
               aria-label="Close"
               aria-keyshortcuts="Escape"

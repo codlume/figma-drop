@@ -1,25 +1,60 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { color, leading, space, text } from './tokens.stylex.ts';
+import { color, font, leading, radius, space, text } from './tokens.stylex.ts';
 import { Button, surfaces } from './ui.tsx';
 
+// Header, panel, and footer strip adapted from Voice's ConfirmDialog under MIT, see THIRD_PARTY_NOTICES.md.
 const styles = stylex.create({
   dialog: {
-    maxWidth: 'calc(100vw - 32px)',
-    padding: space.base,
-    width: '340px',
+    fontFamily: font.sans,
+    maxHeight: 'calc(100vh - 32px)',
+    maxWidth: 'none',
+    padding: 0,
+    width: 'min(512px, calc(100vw - 32px))',
+    WebkitFontSmoothing: 'antialiased',
   },
-  title: { fontSize: text.base, lineHeight: leading.base, fontWeight: 600, margin: 0 },
-  buttons: {
-    columnGap: space.sm,
+  header: { display: 'flex', flexDirection: 'column', gap: space.sm, padding: '24px' },
+  title: {
+    fontSize: text.xl,
+    fontWeight: 600,
+    lineHeight: 1.375,
+    margin: 0,
+    overflowWrap: 'anywhere',
+  },
+  panel: {
     display: 'flex',
+    flexDirection: 'column',
+    fontSize: text.sm,
+    gap: space.base,
+    lineHeight: leading.sm,
+    paddingBottom: '24px',
+    paddingInline: '24px',
+  },
+  footer: {
+    alignItems: 'center',
+    backgroundColor: `color-mix(in srgb, ${color.muted} 72%, transparent)`,
+    borderBottomLeftRadius: `calc(${radius.xl} - 1px)`,
+    borderBottomRightRadius: `calc(${radius.xl} - 1px)`,
+    borderTopColor: color.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: '1px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    paddingBlock: space.base,
+    paddingInline: '24px',
+  },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: space.sm,
     justifyContent: 'flex-end',
-    marginTop: space.base,
+    marginInlineStart: 'auto',
   },
 });
 
 export const confirmText = stylex.create({
-  body: { color: color.mutedForeground, marginBottom: 0, marginTop: space.xxs },
+  body: { color: color.mutedForeground, fontSize: text.sm, lineHeight: leading.sm, margin: 0 },
 });
 
 /** Closing natively before calling out hands focus back to the button that opened the dialog. */
@@ -33,7 +68,7 @@ export function ConfirmDialog({
   readonly title: string;
   readonly confirm: {
     readonly label: string;
-    readonly variant: 'primary' | 'danger';
+    readonly variant: 'primary' | 'destructive';
     readonly icon?: ReactNode;
   };
   readonly onCancel: () => void;
@@ -64,17 +99,25 @@ export function ConfirmDialog({
         closeThen(onCancel);
       }}
     >
-      <h2 {...stylex.props(styles.title)} id={titleId}>
-        {title}
-      </h2>
-      {children}
-      <div {...stylex.props(styles.buttons)}>
-        <Button ref={cancelButton} onClick={() => closeThen(onCancel)}>
-          Cancel
-        </Button>
-        <Button variant={confirm.variant} icon={confirm.icon} onClick={() => closeThen(onConfirm)}>
-          {confirm.label}
-        </Button>
+      <div {...stylex.props(styles.header)}>
+        <h2 {...stylex.props(styles.title)} id={titleId}>
+          {title}
+        </h2>
+      </div>
+      <div {...stylex.props(styles.panel)}>{children}</div>
+      <div {...stylex.props(styles.footer)}>
+        <div {...stylex.props(styles.actions)}>
+          <Button ref={cancelButton} onClick={() => closeThen(onCancel)}>
+            Cancel
+          </Button>
+          <Button
+            variant={confirm.variant}
+            icon={confirm.icon}
+            onClick={() => closeThen(onConfirm)}
+          >
+            {confirm.label}
+          </Button>
+        </div>
       </div>
     </dialog>
   );
