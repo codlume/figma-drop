@@ -187,6 +187,7 @@ const styles = stylex.create({
     backgroundColor: color.input,
     borderRadius: radius.round,
     borderStyle: 'none',
+    boxSizing: 'border-box',
     cursor: { default: 'default', ':is([aria-disabled="true"])': 'not-allowed' },
     display: 'flex',
     flexShrink: 0,
