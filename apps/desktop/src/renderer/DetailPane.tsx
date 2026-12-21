@@ -7,13 +7,13 @@ import { ImageViewer } from './ImageViewer.tsx';
 import type { Detail } from './libraryView.ts';
 import { PreviewImage } from './PreviewImage.tsx';
 import { RevisionHistory } from './RevisionHistory.tsx';
-import { color, font, space } from './tokens.stylex.ts';
+import { color, leading, space, text } from './tokens.stylex.ts';
 import { DragStrip, Truncate, shared } from './ui.tsx';
 import type { UseRevisionActions } from './useRevisionActions.ts';
 
 const styles = stylex.create({
   pane: {
-    backgroundColor: color.background,
+    backgroundColor: color.sidebar,
     borderLeftColor: color.border,
     borderLeftStyle: 'solid',
     borderLeftWidth: '1px',
@@ -28,23 +28,24 @@ const styles = stylex.create({
     flexGrow: 1,
     minHeight: 0,
     overflowY: 'auto',
-    paddingBottom: space.lg,
-    paddingInline: space.lg,
+    paddingBottom: space.base,
+    paddingInline: space.base,
     rowGap: space.md,
     scrollPaddingTop: '260px',
   },
   preview: {
-    backgroundColor: color.background,
+    backgroundColor: color.sidebar,
     flexShrink: 0,
-    paddingBottom: space.xs,
+    paddingBottom: space.xxs,
     position: 'sticky',
     top: 0,
     zIndex: 1,
   },
   title: {
-    color: color.text,
-    fontSize: font.sizeLg,
-    fontWeight: font.weightBold,
+    color: color.foreground,
+    fontSize: text.base,
+    lineHeight: leading.base,
+    fontWeight: 600,
     margin: 0,
     minWidth: 0,
   },
@@ -56,9 +57,15 @@ const styles = stylex.create({
     rowGap: '2px',
   },
   fact: { display: 'contents' },
-  factLabel: { color: color.textMuted },
-  factValue: { color: color.text, margin: 0 },
-  target: { color: color.textMuted, fontSize: font.sizeSm, margin: 0, marginBottom: '6px' },
+  factLabel: { color: color.mutedForeground },
+  factValue: { color: color.foreground, margin: 0 },
+  target: {
+    color: color.mutedForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    margin: 0,
+    marginBottom: space.xs,
+  },
 });
 
 function targetLabel(detail: Detail): string {

@@ -23,7 +23,7 @@ import { ReceiverControl } from './ReceiverControl.tsx';
 import { LibraryList, SidebarShell, SidebarSkeleton } from './Sidebar.tsx';
 import { StateScreen } from './StateScreen.tsx';
 import './style.css';
-import { color, font, space } from './tokens.stylex.ts';
+import { color, font, leading, space, text } from './tokens.stylex.ts';
 import { Button, DragStrip } from './ui.tsx';
 import { UpdateBanner } from './UpdateBanner.tsx';
 import { useLibrary, type LibraryState } from './useLibrary.ts';
@@ -35,15 +35,15 @@ const NARROW = '@media (max-width: 960px)';
 
 const styles = stylex.create({
   shell: {
-    backgroundColor: color.surface,
-    color: color.text,
+    backgroundColor: color.background,
+    color: color.foreground,
     cursor: 'default',
     display: 'grid',
-    fontFamily: font.family,
-    fontSize: font.sizeMd,
+    fontFamily: font.sans,
+    fontSize: text.sm,
+    lineHeight: leading.sm,
     gridTemplateColumns: { default: '240px minmax(0, 1fr)', [NARROW]: '224px minmax(0, 1fr)' },
     height: '100%',
-    lineHeight: font.lineHeight,
     overflow: 'hidden',
     userSelect: 'none',
   },
@@ -62,26 +62,27 @@ const styles = stylex.create({
   },
   banner: {
     alignItems: 'center',
-    backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)`,
+    backgroundColor: color.warningSurface,
     columnGap: space.sm,
     display: 'flex',
     flexShrink: 0,
-    fontSize: font.sizeSm,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
     justifyContent: 'space-between',
     marginBottom: space.sm,
-    paddingBlock: space.xs,
-    paddingInline: space.lg,
+    paddingBlock: space.xxs,
+    paddingInline: space.base,
   },
   bannerText: { minWidth: 0, overflowWrap: 'anywhere' },
   whole: {
-    backgroundColor: color.surface,
-    color: color.text,
+    backgroundColor: color.background,
+    color: color.foreground,
     display: 'flex',
     flexDirection: 'column',
-    fontFamily: font.family,
-    fontSize: font.sizeMd,
+    fontFamily: font.sans,
+    fontSize: text.sm,
+    lineHeight: leading.sm,
     height: '100%',
-    lineHeight: font.lineHeight,
   },
 });
 

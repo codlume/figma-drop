@@ -1,7 +1,8 @@
 import { app, BrowserWindow, nativeTheme, type WebContents } from 'electron';
 
-// BrowserWindow rejects the token syntax and cannot import tokens, so these repeat `color.background`.
-const BACKGROUND = { light: '#f6f6f4', dark: '#1b1b1d' };
+// BrowserWindow takes only hex and cannot import tokens, so these repeat `color.sidebar` from
+// renderer/tokens.stylex.ts. windows.test.ts keeps the two aligned.
+const BACKGROUND = { light: '#fafafa', dark: '#000000' };
 
 export type Windows = {
   // Opens or raises the window, resolving whether its page has loaded and is not reloading.

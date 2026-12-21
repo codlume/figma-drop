@@ -7,7 +7,7 @@ import type { LibraryView } from './libraryView.ts';
 import { NodeGrid } from './NodeGrid.tsx';
 import { receiverCopy, shownReceiver } from './ReceiverControl.tsx';
 import { StateScreen } from './StateScreen.tsx';
-import { color, font, motion, radius, space } from './tokens.stylex.ts';
+import { color, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { Button, Truncate, shared } from './ui.tsx';
 import type { UseReceiver } from './useReceiver.ts';
 
@@ -22,34 +22,34 @@ const styles = stylex.create({
     flexDirection: 'column',
     flexShrink: 0,
     paddingBottom: space.md,
-    paddingInline: space.lg,
+    paddingInline: space.base,
     rowGap: '2px',
   },
   title: {
-    color: color.text,
-    fontSize: font.sizeXl,
-    fontWeight: font.weightBold,
-    lineHeight: 1.2,
+    color: color.foreground,
+    fontSize: text.xl,
+    lineHeight: leading.xl,
+    fontWeight: 600,
     margin: 0,
   },
   subline: {
     alignItems: 'baseline',
-    color: color.textMuted,
+    color: color.mutedForeground,
     columnGap: space.sm,
     display: 'flex',
     justifyContent: 'space-between',
     minWidth: 0,
   },
   count: { flexShrink: 0 },
-  explain: { color: color.textMuted, margin: 0 },
+  explain: { color: color.mutedForeground, margin: 0 },
   scroll: { flexGrow: 1, minHeight: 0, overflowY: 'auto' },
-  skeletonTitle: { height: '24px', marginBottom: space.xs, width: '40%' },
+  skeletonTitle: { height: '24px', marginBottom: space.xxs, width: '40%' },
   skeletonLine: { height: '12px', width: '25%' },
   skeletonGrid: {
     animationDelay: '150ms',
-    animationDuration: motion.durationBase,
+    animationDuration: motion.slow,
     animationFillMode: 'both',
-    animationName: { default: appear, '@media (prefers-reduced-motion: reduce)': 'none' },
+    animationName: { default: appear, [motion.reduced]: 'none' },
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
@@ -60,12 +60,12 @@ const styles = stylex.create({
     display: 'grid',
     gap: space.md,
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))',
-    padding: { default: space.lg, '@media (max-width: 960px)': space.md },
+    padding: { default: space.base, '@media (max-width: 960px)': space.md },
   },
   skeletonCard: { aspectRatio: '2 / 3' },
   block: {
-    backgroundColor: `color-mix(in srgb, ${color.text} 7%, transparent)`,
-    borderRadius: radius.md,
+    backgroundColor: `color-mix(in srgb, ${color.foreground} 7%, transparent)`,
+    borderRadius: radius.medium,
   },
 });
 

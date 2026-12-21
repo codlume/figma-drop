@@ -3,16 +3,17 @@ import { useId } from 'react';
 import type { Revision, RevisionId } from './bridge.ts';
 import { formatExactDate } from './format.ts';
 import { PreviewImage } from './PreviewImage.tsx';
-import { color, font, radius, space } from './tokens.stylex.ts';
+import { color, leading, radius, space, text } from './tokens.stylex.ts';
 import { shared } from './ui.tsx';
 import { useListNavigation } from './useListNavigation.ts';
 
 const styles = stylex.create({
-  root: { display: 'flex', flexDirection: 'column', rowGap: space.xs },
+  root: { display: 'flex', flexDirection: 'column', rowGap: space.xxs },
   heading: {
-    color: color.textMuted,
-    fontSize: font.sizeSm,
-    fontWeight: font.weightBold,
+    color: color.mutedForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    fontWeight: 600,
     margin: 0,
   },
   list: { display: 'flex', flexDirection: 'column', rowGap: '2px' },
@@ -20,38 +21,38 @@ const styles = stylex.create({
     alignItems: 'center',
     backgroundColor: {
       default: 'transparent',
-      ':hover': `color-mix(in srgb, ${color.text} 6%, transparent)`,
+      ':hover': `color-mix(in srgb, ${color.foreground} 6%, transparent)`,
     },
-    borderRadius: radius.sm,
-    color: color.text,
+    borderRadius: radius.xs,
+    color: color.foreground,
     columnGap: space.sm,
     cursor: 'default',
     display: 'flex',
-    padding: space.xs,
+    padding: space.xxs,
   },
   selected: {
     backgroundColor: {
-      default: `color-mix(in srgb, ${color.accent} 16%, transparent)`,
-      ':hover': `color-mix(in srgb, ${color.accent} 16%, transparent)`,
+      default: `color-mix(in srgb, ${color.primary} 16%, transparent)`,
+      ':hover': `color-mix(in srgb, ${color.primary} 16%, transparent)`,
     },
-    fontWeight: font.weightMedium,
+    fontWeight: 500,
   },
   thumb: { flexShrink: 0, width: '36px' },
   date: { flexGrow: 1, minWidth: 0 },
   tag: {
     borderColor: color.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.xs,
     borderStyle: 'solid',
     borderWidth: '1px',
-    color: color.textMuted,
+    color: color.mutedForeground,
     flexShrink: 0,
-    fontSize: font.sizeSm,
-    fontWeight: font.weightRegular,
-    lineHeight: '16px',
-    paddingInline: space.xs,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    fontWeight: 400,
+    paddingInline: space.xxs,
   },
-  warning: { color: color.warning },
-  onSelected: { color: color.text },
+  warning: { color: color.warningForeground },
+  onSelected: { color: color.foreground },
 });
 
 export function RevisionHistory({

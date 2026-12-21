@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { ConfirmDialog, confirmText } from './ConfirmDialog.tsx';
 import { TrashIcon } from './Icons.tsx';
-import { font, space } from './tokens.stylex.ts';
+import { space } from './tokens.stylex.ts';
 import { shared } from './ui.tsx';
 
 export type TrashTarget = {
@@ -11,7 +11,7 @@ export type TrashTarget = {
 };
 
 const styles = stylex.create({
-  label: { fontWeight: font.weightMedium, marginTop: space.sm, overflowWrap: 'anywhere' },
+  label: { fontWeight: 500, marginTop: space.sm, overflowWrap: 'anywhere' },
 });
 
 export function ConfirmTrash({

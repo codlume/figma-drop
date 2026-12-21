@@ -1,23 +1,27 @@
+import { readFileSync } from 'node:fs';
+
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { createWindows } from './windows.ts';
 
 // Labelled fake: it stands in for Electron's BrowserWindow, which cannot run under Node. Like the
 // real one, it throws when touched after destruction.
-const { FakeWindow } = await vi.hoisted(async () => {
+const { FakeWindow, theme } = await vi.hoisted(async () => {
   const { EventEmitter } = await import('node:events');
   class Fake {
     static created: Fake[] = [];
     static load: () => Promise<void> = async () => {};
 
     sent: unknown[][] = [];
+    options: { backgroundColor?: string };
     crashed = false;
     loading = false;
     destroyed = false;
     #closed = () => {};
     #contents = new EventEmitter();
 
-    constructor() {
+    constructor(options: { backgroundColor?: string }) {
+      this.options = options;
       Fake.created.push(this);
     }
 
@@ -71,13 +75,17 @@ const { FakeWindow } = await vi.hoisted(async () => {
       if (this.destroyed) throw new TypeError('Object has been destroyed');
     }
   }
-  return { FakeWindow: Fake };
+  return { FakeWindow: Fake, theme: { dark: false } };
 });
 
 vi.mock('electron', () => ({
   app: { focus: () => {} },
   BrowserWindow: FakeWindow,
-  nativeTheme: { shouldUseDarkColors: false },
+  nativeTheme: {
+    get shouldUseDarkColors() {
+      return theme.dark;
+    },
+  },
 }));
 
 const open = () => createWindows({ url: 'page', preload: 'preload', onCreated: () => {} });
@@ -90,7 +98,44 @@ const windowAt = (index: number) => {
 beforeEach(() => {
   FakeWindow.created = [];
   FakeWindow.load = async () => {};
+  theme.dark = false;
   vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+// The renderer's `color.sidebar` token, as the hex BrowserWindow takes. Only greys convert, so a
+// chromatic token fails here until this learns it.
+function sidebarHex(scheme: 'light' | 'dark') {
+  const tokens = readFileSync(new URL('../renderer/tokens.stylex.ts', import.meta.url), 'utf8');
+  const match = /^\s*sidebar: \{ default: ['"]([^'"]+)['"], \[dark\]: ['"]([^'"]+)['"] \}/m.exec(
+    tokens,
+  );
+  if (!match?.[1] || !match[2]) throw new Error('no color.sidebar token');
+  const value = scheme === 'light' ? match[1] : match[2];
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  if (short)
+    return `#${short
+      .slice(1)
+      .map((digit) => digit.repeat(2))
+      .join('')}`.toLowerCase();
+  const grey = /^oklch\(([\d.]+)% 0 0\)$/.exec(value);
+  if (!grey?.[1]) throw new Error(`cannot convert ${value} to hex`);
+  const linear = (Number(grey[1]) / 100) ** 3;
+  const encoded = linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
+  const channel = Math.round(encoded * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return `#${channel.repeat(3)}`;
+}
+
+describe('background', () => {
+  it.each(['light', 'dark'] as const)(
+    'paints the %s sidebar color before the page loads',
+    async (scheme) => {
+      theme.dark = scheme === 'dark';
+      await open().show();
+      expect(windowAt(0).options.backgroundColor).toBe(sidebarHex(scheme));
+    },
+  );
 });
 
 describe('show', () => {

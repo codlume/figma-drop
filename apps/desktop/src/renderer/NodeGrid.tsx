@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { Revision } from './bridge.ts';
 import { PreviewImage } from './PreviewImage.tsx';
-import { color, font, motion, radius, space } from './tokens.stylex.ts';
+import { color, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { Truncate, shared } from './ui.tsx';
 import { useListNavigation } from './useListNavigation.ts';
 
@@ -17,37 +17,37 @@ const styles = stylex.create({
     display: 'grid',
     gap: space.md,
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))',
-    padding: { default: space.lg, '@media (max-width: 960px)': space.md },
+    padding: { default: space.base, '@media (max-width: 960px)': space.md },
   },
   card: {
-    backgroundColor: color.surfaceRaised,
+    backgroundColor: color.card,
     borderColor: {
       default: color.border,
-      ':hover': `color-mix(in srgb, ${color.text} 30%, ${color.border})`,
+      ':hover': `color-mix(in srgb, ${color.foreground} 30%, ${color.border})`,
     },
-    borderRadius: radius.md,
+    borderRadius: radius.medium,
     borderStyle: 'solid',
     borderWidth: '1px',
     cursor: 'default',
     display: 'flex',
     flexDirection: 'column',
     minWidth: 0,
-    padding: '6px',
-    rowGap: '6px',
+    padding: space.xs,
+    rowGap: space.xs,
     transitionDuration: {
-      default: motion.durationFast,
-      '@media (prefers-reduced-motion: reduce)': '0s',
+      default: motion.fast,
+      [motion.reduced]: '0s',
     },
     transitionProperty: 'border-color',
-    transitionTimingFunction: motion.easing,
+    transitionTimingFunction: motion.easeOut,
   },
   selected: {
-    borderColor: { default: color.accent, ':hover': color.accent },
-    boxShadow: `inset 0 0 0 1px ${color.accent}`,
+    borderColor: { default: color.primary, ':hover': color.primary },
+    boxShadow: `inset 0 0 0 1px ${color.primary}`,
   },
   text: { display: 'flex', flexDirection: 'column', paddingInline: '2px', rowGap: '1px' },
-  name: { color: color.text, fontWeight: font.weightMedium },
-  line: { color: color.textMuted, fontSize: font.sizeSm },
+  name: { color: color.foreground, fontWeight: 500 },
+  line: { color: color.mutedForeground, fontSize: text.xs, lineHeight: leading.xs },
 });
 
 export function NodeGrid<Id>({

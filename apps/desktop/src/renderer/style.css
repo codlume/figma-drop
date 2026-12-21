@@ -1,18 +1,71 @@
+/* Global rules adapted from Voice under MIT, see THIRD_PARTY_NOTICES.md. The tokens that set
+   --ring and the scrollbar colours live in tokens.stylex.ts. */
 :root {
   color-scheme: light dark;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
+@layer reset {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Focus outlines sit inside controls, so clipped and scrolled edges never cut them off. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  /* Electron inherits app-region. Children reset to initial, which adds no drag rectangle;
+     none would act as no-drag and break dragging. Controls opt out explicitly. */
+  [data-drag-region] > * {
+    -webkit-app-region: initial;
+  }
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
-  -webkit-font-smoothing: antialiased;
+[data-drag-region] :is(button, input, textarea, select, a, [role='button']) {
+  -webkit-app-region: no-drag;
+}
+
+:where(:not(iframe))::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+:where(:not(iframe))::-webkit-scrollbar-track,
+:where(:not(iframe))::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:where(:not(iframe))::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--scrollbar-thumb);
+}
+
+:where(:not(iframe))::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* A backstop for motion a component forgot to gate. Durations stay above zero so
+   transitionend and animationend still fire. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

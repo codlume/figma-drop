@@ -1,28 +1,34 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
-import { color, font, motion, space } from './tokens.stylex.ts';
+import { color, leading, motion, space, text } from './tokens.stylex.ts';
 
 const appear = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const styles = stylex.create({
   screen: {
     alignItems: 'center',
-    animationDuration: motion.durationBase,
-    animationName: { default: appear, '@media (prefers-reduced-motion: reduce)': 'none' },
+    animationDuration: motion.slow,
+    animationName: { default: appear, [motion.reduced]: 'none' },
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
     justifyContent: 'center',
     minHeight: 0,
-    paddingBlock: space.xxl,
-    paddingInline: space.xl,
+    paddingBlock: space.xl,
+    paddingInline: space.lg,
     rowGap: space.sm,
     textAlign: 'center',
   },
-  icon: { color: color.textMuted, marginBottom: space.xs },
-  title: { color: color.text, fontSize: font.sizeLg, fontWeight: font.weightBold, margin: 0 },
+  icon: { color: color.mutedForeground, marginBottom: space.xxs },
+  title: {
+    color: color.foreground,
+    fontSize: text.base,
+    lineHeight: leading.base,
+    fontWeight: 600,
+    margin: 0,
+  },
   body: {
-    color: color.textMuted,
+    color: color.mutedForeground,
     margin: 0,
     maxWidth: '380px',
     overflowWrap: 'anywhere',

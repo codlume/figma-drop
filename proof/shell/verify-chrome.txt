@@ -1,6 +1,6 @@
-  constructor options {"width":1040,"height":680,"minWidth":800,"minHeight":560,"titleBarStyle":"hiddenInset","backgroundColor":"#1b1b1d"}
+  constructor options {"width":1040,"height":680,"minWidth":800,"minHeight":560,"titleBarStyle":"hiddenInset","backgroundColor":"#000000"}
 PASS the window is built with hiddenInset and an 800x560 minimum
-  native {"minimum":[800,560],"frame":{"x":335,"y":150,"width":1040,"height":680},"content":{"x":335,"y":150,"width":1040,"height":680}}
+  native {"minimum":[800,560],"frame":{"x":508,"y":261,"width":1040,"height":680},"content":{"x":508,"y":261,"width":1040,"height":680}}
 PASS the native window reports that minimum and a content area under the title bar
   drag strips [{"left":0,"top":0,"width":239,"height":38},{"left":240,"top":0,"width":440,"height":38},{"left":681,"top":0,"width":359,"height":38}]
   non-drag seams [{"left":239,"width":1},{"left":680,"width":1}]

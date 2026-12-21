@@ -1,33 +1,25 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { color, font, radius, space } from './tokens.stylex.ts';
-import { Button } from './ui.tsx';
+import { color, leading, space, text } from './tokens.stylex.ts';
+import { Button, surfaces } from './ui.tsx';
 
 const styles = stylex.create({
   dialog: {
-    '::backdrop': { backgroundColor: 'rgb(0 0 0 / 30%)' },
-    backgroundColor: color.surfaceRaised,
-    borderColor: color.border,
-    borderRadius: radius.lg,
-    borderStyle: 'solid',
-    borderWidth: '1px',
-    boxShadow: '0 12px 32px rgb(0 0 0 / 24%)',
-    color: color.text,
     maxWidth: 'calc(100vw - 32px)',
-    padding: space.lg,
+    padding: space.base,
     width: '340px',
   },
-  title: { fontSize: font.sizeLg, fontWeight: font.weightBold, margin: 0 },
+  title: { fontSize: text.base, lineHeight: leading.base, fontWeight: 600, margin: 0 },
   buttons: {
     columnGap: space.sm,
     display: 'flex',
     justifyContent: 'flex-end',
-    marginTop: space.lg,
+    marginTop: space.base,
   },
 });
 
 export const confirmText = stylex.create({
-  body: { color: color.textMuted, marginBottom: 0, marginTop: space.xs },
+  body: { color: color.mutedForeground, marginBottom: 0, marginTop: space.xxs },
 });
 
 /** Closing natively before calling out hands focus back to the button that opened the dialog. */
@@ -65,7 +57,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialog}
-      {...stylex.props(styles.dialog)}
+      {...stylex.props(surfaces.dialog, surfaces.backdrop, styles.dialog)}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

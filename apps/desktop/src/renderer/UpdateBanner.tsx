@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { UpdateStatus } from './bridge.ts';
 import { ConfirmDialog, confirmText } from './ConfirmDialog.tsx';
 import { SpinnerIcon } from './Icons.tsx';
-import { color, font, space } from './tokens.stylex.ts';
+import { color, leading, space, text } from './tokens.stylex.ts';
 import { Button, shared } from './ui.tsx';
 import type { UseUpdates } from './useUpdates.ts';
 
@@ -14,15 +14,16 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     flexShrink: 0,
-    fontSize: font.sizeSm,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
     marginBottom: space.sm,
-    paddingBlock: space.xs,
-    paddingInline: space.lg,
-    rowGap: space.xs,
+    paddingBlock: space.xxs,
+    paddingInline: space.base,
+    rowGap: space.xxs,
   },
-  news: { backgroundColor: `color-mix(in srgb, ${color.accent} 10%, transparent)` },
-  progress: { backgroundColor: `color-mix(in srgb, ${color.text} 5%, transparent)` },
-  problem: { backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)` },
+  news: { backgroundColor: `color-mix(in srgb, ${color.primary} 10%, transparent)` },
+  progress: { backgroundColor: `color-mix(in srgb, ${color.foreground} 5%, transparent)` },
+  problem: { backgroundColor: color.warningSurface },
   row: {
     alignItems: 'center',
     columnGap: space.sm,
@@ -32,16 +33,16 @@ const styles = stylex.create({
   },
   text: {
     alignItems: 'center',
-    columnGap: space.xs,
+    columnGap: space.xxs,
     display: 'flex',
     minWidth: 0,
     overflowWrap: 'anywhere',
   },
   buttons: { columnGap: space.sm, display: 'flex', flexShrink: 0 },
-  summary: { color: color.textMuted, cursor: 'default', width: 'fit-content' },
+  summary: { color: color.mutedForeground, cursor: 'default', width: 'fit-content' },
   notes: {
-    color: color.textMuted,
-    marginBlock: space.xs,
+    color: color.mutedForeground,
+    marginBlock: space.xxs,
     maxHeight: '160px',
     overflowY: 'auto',
     whiteSpace: 'pre-wrap',

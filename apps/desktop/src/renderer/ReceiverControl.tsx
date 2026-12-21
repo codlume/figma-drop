@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReceiverStatus } from './bridge.ts';
-import { color, font, motion, space } from './tokens.stylex.ts';
+import { color, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { Button, shared } from './ui.tsx';
 import type { ReceiverState, UseReceiver } from './useReceiver.ts';
 
@@ -132,8 +132,8 @@ export function receiverCopy(shown: ShownReceiver): ReceiverCopy {
 }
 
 const transition = {
-  default: motion.durationFast,
-  '@media (prefers-reduced-motion: reduce)': '0s',
+  default: motion.fast,
+  [motion.reduced]: '0s',
 };
 
 const styles = stylex.create({
@@ -148,30 +148,37 @@ const styles = stylex.create({
     rowGap: space.sm,
   },
   row: { alignItems: 'center', columnGap: space.sm, display: 'flex', minHeight: '20px' },
-  dot: { borderRadius: '999px', flexShrink: 0, height: '8px', width: '8px' },
-  idle: { boxShadow: `inset 0 0 0 1.5px ${color.textMuted}` },
+  dot: { borderRadius: radius.round, flexShrink: 0, height: '8px', width: '8px' },
+  idle: { boxShadow: `inset 0 0 0 1.5px ${color.mutedForeground}` },
   busy: { backgroundColor: color.warning },
   good: { backgroundColor: color.success },
-  bad: { backgroundColor: color.danger },
+  bad: { backgroundColor: color.error },
   title: {
-    color: color.text,
+    color: color.foreground,
     flexGrow: 1,
-    fontWeight: font.weightMedium,
+    fontWeight: 500,
     minWidth: 0,
     overflowWrap: 'anywhere',
   },
   hint: {
-    color: color.textMuted,
-    fontSize: font.sizeSm,
+    color: color.mutedForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
     margin: 0,
     overflowWrap: 'anywhere',
     userSelect: 'text',
   },
-  error: { color: color.danger, fontSize: font.sizeSm, margin: 0, overflowWrap: 'anywhere' },
+  error: {
+    color: color.errorForeground,
+    fontSize: text.xs,
+    lineHeight: leading.xs,
+    margin: 0,
+    overflowWrap: 'anywhere',
+  },
   toggle: {
     alignItems: 'center',
-    backgroundColor: color.textMuted,
-    borderRadius: '999px',
+    backgroundColor: color.mutedForeground,
+    borderRadius: radius.round,
     borderStyle: 'none',
     cursor: { default: 'default', ':is([aria-disabled="true"])': 'not-allowed' },
     display: 'flex',
@@ -181,17 +188,17 @@ const styles = stylex.create({
     padding: '2px',
     transitionDuration: transition,
     transitionProperty: 'background-color',
-    transitionTimingFunction: motion.easing,
+    transitionTimingFunction: motion.easeOut,
     width: '30px',
   },
-  toggleOn: { backgroundColor: color.accent },
+  toggleOn: { backgroundColor: color.primary },
   knob: {
-    backgroundColor: color.surfaceRaised,
-    borderRadius: '999px',
+    backgroundColor: color.card,
+    borderRadius: radius.round,
     height: '14px',
     transitionDuration: transition,
     transitionProperty: 'transform',
-    transitionTimingFunction: motion.easing,
+    transitionTimingFunction: motion.easeOut,
     width: '14px',
   },
   knobOn: { transform: 'translateX(12px)' },
