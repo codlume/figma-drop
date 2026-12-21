@@ -43,7 +43,7 @@ jobs:
           TYPES: feat|fix|chore|refactor|docs|test|perf|build|ci|style|revert
           BOTS: dependabot|renovate
         run: |
-          if [[ "$BRANCH" =~ ^(${BOTS})/ ]]; then echo "ok: bot branch $BRANCH"; exit 0; fi
+          if [[ "$BRANCH" =~ ^(${BOTS})/ || "$BRANCH" =~ ^release-please--[a-zA-Z0-9._-]+$ ]]; then echo "ok: bot branch $BRANCH"; exit 0; fi
           if ! [[ "$BRANCH" =~ ^(${TYPES})/[a-z0-9._-]+$ ]]; then
             echo "::error::branch is not semantic (type/short-topic, e.g. feat/price-filters): $BRANCH"; exit 1
           fi
