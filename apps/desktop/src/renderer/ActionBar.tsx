@@ -61,19 +61,24 @@ const styles = stylex.create({
     marginTop: space.sm,
     overflowWrap: 'anywhere',
   },
+  // Voice's error banner, stacked so its actions fit the narrow pane.
   failed: {
     backgroundColor: color.errorSurface,
-    borderRadius: radius.xs,
+    borderColor: `color-mix(in srgb, ${color.error} 24%, transparent)`,
+    borderRadius: radius.medium,
+    borderStyle: 'solid',
+    borderWidth: '1px',
     display: 'flex',
     flexDirection: 'column',
     marginTop: space.sm,
-    padding: space.sm,
+    paddingBlock: space.sm,
+    paddingInline: space.md,
     rowGap: space.sm,
   },
   failedText: {
-    color: color.foreground,
-    fontSize: text.xs,
-    lineHeight: leading.xs,
+    color: color.errorForeground,
+    fontSize: text.sm,
+    lineHeight: leading.sm,
     margin: 0,
     overflowWrap: 'anywhere',
   },
@@ -198,7 +203,7 @@ export function ActionBar({
           <Button
             key={action}
             fill
-            variant={action === 'trash' ? 'danger' : 'plain'}
+            variant={action === 'trash' ? 'ghostDestructive' : 'plain'}
             icon={actionCopy[action].icon}
             disabled={running !== null}
             busy={running === action}

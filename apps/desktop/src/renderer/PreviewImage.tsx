@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { type ReactEventHandler, type Ref, useState } from 'react';
 import type { Revision } from './bridge.ts';
 import { DocumentIcon, WarningIcon } from './Icons.tsx';
-import { color, leading, radius, space, text } from './tokens.stylex.ts';
+import { color, elevation, leading, radius, space, text } from './tokens.stylex.ts';
 import { shared } from './ui.tsx';
 
 type Size = 'large' | 'card' | 'row';
@@ -31,14 +31,18 @@ const styles = stylex.create({
     overflow: 'hidden',
     width: '100%',
   },
-  panel: {
-    backgroundColor: color.background,
-    borderColor: color.border,
+  // Voice's card frame.
+  large: {
+    aspectRatio: '4 / 3',
+    borderColor: `color-mix(in srgb, ${color.border} 60%, transparent)`,
+    borderRadius: radius.large,
     borderStyle: 'solid',
     borderWidth: '1px',
+    boxShadow: elevation.xs,
     boxSizing: 'border-box',
+    maxHeight: '240px',
   },
-  large: { aspectRatio: '4 / 3', maxHeight: '240px' },
+  panel: { backgroundColor: color.card },
   card: { aspectRatio: '4 / 5', flexDirection: 'column' },
   row: { aspectRatio: '1' },
   smallCheckerboard: { backgroundSize: '8px 8px' },
@@ -67,7 +71,7 @@ const styles = stylex.create({
   warning: { color: color.warningForeground },
   opener: {
     backgroundColor: 'transparent',
-    borderRadius: radius.xs,
+    borderRadius: radius.large,
     borderStyle: 'none',
     cursor: 'zoom-in',
     display: 'block',

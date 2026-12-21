@@ -120,7 +120,37 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
     whiteSpace: 'nowrap',
   },
-  danger: { color: color.errorForeground },
+  destructive: {
+    backgroundColor: {
+      default: color.error,
+      [enabledHover]: `color-mix(in srgb, ${color.error} 90%, transparent)`,
+    },
+    borderColor: color.error,
+    boxShadow: {
+      default: `${elevation.highlight}, 0 1px 2px 0 color-mix(in srgb, ${color.error} 24%, transparent)`,
+      ':active': elevation.pressed,
+      [isDisabled]: 'none',
+    },
+    color: 'white',
+  },
+  // A destructive action placed beside other actions: red text with no fill until hovered.
+  ghostDestructive: {
+    backgroundColor: { default: 'transparent', [enabledHover]: color.errorSurface },
+    color: color.errorForeground,
+  },
+  // A 28px square toolbar button with no chrome until hovered.
+  icon: {
+    backgroundColor: { default: 'transparent', [enabledHover]: color.accent },
+    color: { default: color.mutedForeground, [enabledHover]: color.foreground },
+    height: '28px',
+    paddingInline: 0,
+    width: '28px',
+  },
+  // Dark controls already sit near the accent tint, so a pressed one takes the selected-segment fill.
+  pressed: {
+    backgroundColor: { default: color.accent, [motion.dark]: color.segmentSelected },
+    color: color.foreground,
+  },
   // A filled button: a lit top edge at rest that flips to a shade while pressed.
   primary: {
     backgroundColor: {
@@ -160,7 +190,7 @@ export function DragStrip() {
 }
 
 type ButtonProps = Omit<ComponentProps<'button'>, 'className' | 'style'> & {
-  readonly variant?: 'plain' | 'primary' | 'danger';
+  readonly variant?: 'plain' | 'primary' | 'destructive' | 'ghostDestructive' | 'icon';
   readonly fill?: boolean;
   readonly busy?: boolean;
   readonly icon?: ReactNode;
@@ -186,8 +216,8 @@ export function Button({
       {...rest}
       {...stylex.props(
         styles.button,
-        variant === 'primary' ? styles.primary : surfaces.control,
-        variant === 'danger' && styles.danger,
+        variant === 'plain' ? surfaces.control : styles[variant],
+        rest['aria-pressed'] === true && styles.pressed,
         fill && styles.fill,
         busy && styles.busy,
         shared.focusRing,

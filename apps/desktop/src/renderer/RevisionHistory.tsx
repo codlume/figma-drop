@@ -3,56 +3,76 @@ import { useId } from 'react';
 import type { Revision, RevisionId } from './bridge.ts';
 import { formatExactDate } from './format.ts';
 import { PreviewImage } from './PreviewImage.tsx';
-import { color, leading, radius, space, text } from './tokens.stylex.ts';
+import { color, elevation, leading, motion, radius, space, text } from './tokens.stylex.ts';
 import { shared } from './ui.tsx';
 import { useListNavigation } from './useListNavigation.ts';
 
+// Rows, card, and badges adapted from Voice's list and Badge under MIT, see THIRD_PARTY_NOTICES.md.
 const styles = stylex.create({
-  root: { display: 'flex', flexDirection: 'column', rowGap: space.xxs },
+  root: { display: 'flex', flexDirection: 'column', rowGap: space.xs },
   heading: {
     color: color.mutedForeground,
     fontSize: text.xs,
     lineHeight: leading.xs,
-    fontWeight: 600,
+    fontWeight: 500,
     margin: 0,
   },
-  list: { display: 'flex', flexDirection: 'column', rowGap: '2px' },
-  row: {
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':hover': `color-mix(in srgb, ${color.foreground} 6%, transparent)`,
-    },
-    borderRadius: radius.xs,
-    color: color.foreground,
-    columnGap: space.sm,
-    cursor: 'default',
-    display: 'flex',
-    padding: space.xxs,
-  },
-  selected: {
-    backgroundColor: {
-      default: `color-mix(in srgb, ${color.primary} 16%, transparent)`,
-      ':hover': `color-mix(in srgb, ${color.primary} 16%, transparent)`,
-    },
-    fontWeight: 500,
-  },
-  thumb: { flexShrink: 0, width: '36px' },
-  date: { flexGrow: 1, minWidth: 0 },
-  tag: {
-    borderColor: color.border,
-    borderRadius: radius.xs,
+  list: {
+    backgroundColor: `color-mix(in srgb, ${color.card} 40%, transparent)`,
+    borderColor: `color-mix(in srgb, ${color.border} 60%, transparent)`,
+    borderRadius: radius.large,
     borderStyle: 'solid',
     borderWidth: '1px',
+    boxShadow: elevation.xs,
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+  },
+  row: {
+    alignItems: 'center',
+    backgroundColor: { default: 'transparent', ':hover': color.accent },
+    borderTopColor: `color-mix(in srgb, ${color.border} 50%, transparent)`,
+    borderTopStyle: 'solid',
+    borderTopWidth: { default: '1px', ':first-child': 0 },
+    color: color.foreground,
+    columnGap: space.md,
+    cursor: 'default',
+    display: 'flex',
+    minHeight: '44px',
+    paddingBlock: space.sm,
+    paddingInline: space.md,
+    transitionDuration: { default: motion.fast, [motion.reduced]: '0s' },
+    transitionProperty: 'background-color',
+  },
+  // An inset bar marks the pick, so it reads apart from the hover fill.
+  selected: {
+    backgroundColor: color.accent,
+    boxShadow: `inset 2px 0 ${color.primary}`,
+  },
+  thumb: { flexShrink: 0, width: '28px' },
+  date: {
+    flexGrow: 1,
+    fontSize: text.sm,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 500,
+    lineHeight: leading.sm,
+    minWidth: 0,
+  },
+  badge: {
+    alignItems: 'center',
+    backgroundColor: color.secondary,
+    borderRadius: radius.xs,
     color: color.mutedForeground,
+    display: 'inline-flex',
     flexShrink: 0,
     fontSize: text.xs,
+    fontWeight: 500,
+    height: '18px',
     lineHeight: leading.xs,
-    fontWeight: 400,
-    paddingInline: space.xxs,
+    paddingInline: space.xs,
+    whiteSpace: 'nowrap',
   },
-  warning: { color: color.warningForeground },
-  onSelected: { color: color.foreground },
+  warning: { backgroundColor: color.warningSurface, color: color.warningForeground },
 });
 
 export function RevisionHistory({
@@ -92,21 +112,9 @@ export function RevisionHistory({
             </div>
             <span {...stylex.props(styles.date)}>{formatExactDate(revision.receivedAt)}</span>
             {revision.state === 'damaged' && (
-              <span
-                {...stylex.props(
-                  styles.tag,
-                  styles.warning,
-                  revision.id === selectedId && styles.onSelected,
-                )}
-              >
-                Damaged
-              </span>
+              <span {...stylex.props(styles.badge, styles.warning)}>Damaged</span>
             )}
-            {index === 0 && (
-              <span {...stylex.props(styles.tag, revision.id === selectedId && styles.onSelected)}>
-                Latest
-              </span>
-            )}
+            {index === 0 && <span {...stylex.props(styles.badge)}>Latest</span>}
           </div>
         ))}
       </div>
