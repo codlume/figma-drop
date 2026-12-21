@@ -86,7 +86,7 @@ const styles = stylex.create({
     width: '1px',
   },
   stage: {
-    backgroundColor: color.muted,
+    backgroundColor: color.background,
     cursor: 'default',
     display: 'flex',
     flexGrow: 1,
