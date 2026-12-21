@@ -3,6 +3,7 @@ import { type FigmaDropApi, IPC } from '../shared/ipc.ts';
 import type { CommandError, RevisionId } from '../shared/library.ts';
 import type { ReceiverSwitch } from './receiver-switch.ts';
 import { parseRevisionId } from './revision-id.ts';
+import type { Updater } from './updates.ts';
 
 type Api = FigmaDropApi;
 
@@ -15,6 +16,10 @@ export type Commands = {
   [IPC.libraryTrash]: (revisionId: unknown) => ReturnType<Api['library']['trash']>;
   [IPC.receiverStatus]: Api['receiver']['getStatus'];
   [IPC.receiverSetEnabled]: (enabled: unknown) => ReturnType<Api['receiver']['setEnabled']>;
+  [IPC.updateStatus]: Api['updates']['getStatus'];
+  [IPC.updateCheck]: Api['updates']['check'];
+  [IPC.updateDownload]: Api['updates']['download'];
+  [IPC.updateInstall]: Api['updates']['install'];
 };
 
 export type DesktopActions = {
@@ -27,10 +32,12 @@ export type DesktopActions = {
 export function createCommands({
   library,
   receiver,
+  updater,
   desktop,
 }: {
   library: Library;
   receiver: ReceiverSwitch;
+  updater: Updater;
   desktop: DesktopActions;
 }): Commands {
   const onRevision =
@@ -67,5 +74,9 @@ export function createCommands({
       if (typeof enabled !== 'boolean') throw new TypeError('setEnabled takes a boolean.');
       return receiver.setEnabled(enabled);
     },
+    [IPC.updateStatus]: async () => updater.status(),
+    [IPC.updateCheck]: () => updater.check('user'),
+    [IPC.updateDownload]: () => updater.download(),
+    [IPC.updateInstall]: () => updater.install(),
   };
 }

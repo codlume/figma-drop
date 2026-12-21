@@ -10,6 +10,7 @@ export type Runtime = {
   port: number;
   testMode: boolean;
   devServerUrl: string | null;
+  testUpdateUrl: string | null;
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -33,8 +34,10 @@ export function resolveRuntime(
       port: RECEIVER_PORT,
       testMode: false,
       devServerUrl: null,
+      testUpdateUrl: null,
     };
   }
+  const testMode = env.FIGMA_DROP_TEST === '1';
   const userData = env.FIGMA_DROP_USER_DATA
     ? NodePath.resolve(env.FIGMA_DROP_USER_DATA)
     : NodePath.join(appData, 'figma-drop-dev');
@@ -44,7 +47,8 @@ export function resolveRuntime(
       ? NodePath.resolve(env.FIGMA_DROP_LIBRARY)
       : NodePath.join(userData, 'library'),
     port: env.FIGMA_DROP_PORT ? parsePort(env.FIGMA_DROP_PORT) : DEV_RECEIVER_PORT,
-    testMode: env.FIGMA_DROP_TEST === '1',
+    testMode,
     devServerUrl: env.VITE_DEV_SERVER_URL || null,
+    testUpdateUrl: (testMode && env.FIGMA_DROP_TEST_UPDATE_URL) || null,
   };
 }

@@ -1,4 +1,4 @@
-Workflow policy on head a945be2e8a99a134b9e8edfdf1496ceaef3de4b4, node v24.21.0, yaml 2.6.1
+Workflow policy on head c8d060b6663d9b1015366f74b2710478eea60700, node v24.22.3, yaml 2.6.1
 
 $ node <scratch>/check-workflows.mjs <repo>
 ## Changelog
@@ -10,21 +10,22 @@ $ node <scratch>/check-workflows.mjs <repo>
 
 `figma-drop-1.2.3-mac-arm64.dmg` is signed with a Developer ID and notarized by Apple, and it runs only on Apple silicon. Open it, drag `figma-drop` to Applications, and eject the disk image. Then open figma-drop from your Applications folder.
 
+`figma-drop-1.2.3-mac-arm64.zip` holds the same app for the in-app updater. You do not need to download it.
+
 `figma-drop-figma-plugin-1.2.3.zip` is a Figma development plugin. Unzip it. In the Figma desktop app, select **Plugins > Development > Import plugin from manifest**, then select its `manifest.json`.
 
 To check the downloads, run `shasum -a 256 -c --ignore-missing SHA256SUMS.txt` in their folder. See [RELEASING.md](https://github.com/codlume/figma-drop/blob/v1.2.3/RELEASING.md).
 
 all workflow checks passed
-exit=0
 
 $ node <scratch>/mutate.mjs <repo>
 build gets write: exit 1 caught by "build calls it with contents: read"
-build inherits every secret: exit 1 caught by "only build reads secrets"
+build inherits every secret: exit 1 caught by "only build and publish read secrets"
 build drops a secret: exit 1 caught by "build passes exactly the five secrets by name"
 build passes a secret under another name: exit 1 caught by "build passes exactly the five secrets by name"
 build packages the branch head: exit 1 caught by "build passes the tag and the tagged commit"
 build packages inline again: exit 1 caught by "build calls package-macos.yml"
-upload reads secrets: exit 1 caught by "only build reads secrets"
+upload reads secrets: exit 1 caught by "only build and publish read secrets"
 release-please loses issues write: exit 1 caught by "release-please can label the release PR with issues: write"
 release-pr loses issues write: exit 1 caught by "release-pr can label the release PR with issues: write"
 release-please also opens the PR: exit 1 caught by "release-please sets skip-github-pull-request: true"
@@ -61,8 +62,13 @@ cleanup only on success: exit 1 caught by "package deletes the keychain after a 
 cleanup before packaging: exit 1 caught by "cleanup runs after packaging"
 checkout ignores the tagged commit: exit 1 caught by "package checks out the given commit"
 tag packaged as a dry run: exit 1 caught by "a tag runs release mode"
-release artifact carries notary logs: exit 1 caught by "release artifact holds exactly the DMG, plugin zip, and SHA256SUMS.txt"
-release artifact takes every file: exit 1 caught by "release artifact holds exactly the DMG, plugin zip, and SHA256SUMS.txt"
+publish loses its environment: exit 1 caught by "publish reads the release environment"
+publish runs before upload: exit 1 caught by "publish runs after upload"
+publish gains write: exit 1 caught by "publish is read-only"
+publishes cancel each other: exit 1 caught by "publishes queue and never cancel each other"
+publish step sees a signing secret: exit 1 caught by "the publish step sees exactly the two R2 secrets"
+notes step sees an R2 secret: exit 1 caught by "only one publish step sees secrets"
+release artifact carries notary logs: exit 1 caught by "release artifact holds exactly the DMG, update zip, plugin zip, and SHA256SUMS.txt"
+release artifact takes every file: exit 1 caught by "release artifact holds exactly the DMG, update zip, plugin zip, and SHA256SUMS.txt"
 package test artifact kept long: exit 1 caught by "the package test artifact expires within 3 days"
 package test artifact on a tag: exit 1 caught by "the package test artifact is for dispatch only"
-exit=0

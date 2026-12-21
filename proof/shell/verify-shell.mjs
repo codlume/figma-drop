@@ -178,11 +178,12 @@ async function main() {
     const shape = await page.evaluate(`(() => {
       const api = window.figmaDrop;
       return {
-        frozen: [api, api.library, api.receiver, api.app].every(Object.isFrozen),
+        frozen: [api, api.library, api.receiver, api.updates, api.app].every(Object.isFrozen),
         keys: {
           api: Object.keys(api).sort(),
           library: Object.keys(api.library).sort(),
           receiver: Object.keys(api.receiver).sort(),
+          updates: Object.keys(api.updates).sort(),
           app: Object.keys(api.app),
         },
         require: typeof require,
@@ -195,9 +196,10 @@ async function main() {
     assert(
       JSON.stringify(shape.keys) ===
         JSON.stringify({
-          api: ['app', 'library', 'receiver'],
+          api: ['app', 'library', 'receiver', 'updates'],
           library: ['copyPath', 'copyToFolder', 'getSnapshot', 'onChanged', 'reveal', 'trash'],
           receiver: ['getStatus', 'onStatus', 'setEnabled'],
+          updates: ['check', 'download', 'getStatus', 'install', 'onStatus'],
           app: ['onFocusExport'],
         }),
       `api shape, got ${JSON.stringify(shape.keys)}`,

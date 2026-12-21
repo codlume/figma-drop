@@ -29,6 +29,8 @@ An export is compared with that node's latest revision only. A match is skipped 
 
 The library lives at `~/figma-drop`. figma-drop has no cloud sync and no Figma REST token.
 
+The update check is the only outbound request. Main fetches the release feed from the HTTPS update URL that a release build carries, at startup and when the user asks. It downloads an update only when the user chooses to, and it sends no library data. Development and ad-hoc builds never check.
+
 The receiver has no shared secret. Strict controls protect it instead: loopback bind, Host allowlist, Origin policy, JSON content type, body cap, and path containment.
 
 ### 4. The receiver runs while the app runs
@@ -41,7 +43,7 @@ Upstream's plugin keeps exporting into the library. Upstream has no licence. Wor
 
 ### 6. Version 1 stays small
 
-v1 actions are browse, preview, reveal in Finder, copy path, "Copy to folder", which writes a plain bundle, and delete to Trash. v1 has no existing-bundle import and no folder watching. Target macOS arm64. A release ships the app in a drag-to-install DMG, and the app and the DMG are each Developer ID signed, notarized, and stapled. Local builds are ad-hoc signed unless signing is set up, as `RELEASING.md` describes. Releases go only through the release PR flow in `RELEASING.md`, and a maintainer merges the release PR. Agents never merge or edit a release PR, rerun the Release workflow, create, edit, or upload to a GitHub release, push or move tags, read, set, or rotate signing certificates or notarization credentials, publish anywhere, or install a release build.
+v1 actions are browse, preview, reveal in Finder, copy path, "Copy to folder", which writes a plain bundle, delete to Trash, and check for and install updates. v1 has no existing-bundle import and no folder watching. Target macOS arm64. A release ships the app in a drag-to-install DMG, and the app and the DMG are each Developer ID signed, notarized, and stapled. The release workflow also publishes the app as an update zip, with the update feed, to Cloudflare R2. Local builds are ad-hoc signed unless signing is set up, as `RELEASING.md` describes. Releases go only through the release PR flow in `RELEASING.md`, and a maintainer merges the release PR. Agents never merge or edit a release PR, rerun the Release workflow, create, edit, or upload to a GitHub release, push or move tags, read, set, or rotate signing certificates, notarization credentials, or R2 credentials, publish anywhere, R2 included, or install a release build.
 
 ## A note to agents
 

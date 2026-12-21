@@ -78,6 +78,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash scripts/ci-import-signing.sh
       - name: Sign, notarize, and staple the app
+        env:
+          FIGMA_DROP_UPDATE_URL: ${{ vars.RELEASE_BASE_URL }}
         run: node scripts/package-local.mjs
       - name: Build, sign, notarize, and staple the DMG
         run: |
@@ -113,6 +115,7 @@ jobs:
           name: release-${{ inputs.tag }}
           path: |
             release-artifacts/figma-drop-${{ steps.version.outputs.version }}-mac-arm64.dmg
+            release-artifacts/figma-drop-${{ steps.version.outputs.version }}-mac-arm64.zip
             release-artifacts/figma-drop-figma-plugin-${{ steps.version.outputs.version }}.zip
             release-artifacts/SHA256SUMS.txt
           if-no-files-found: error
@@ -130,6 +133,7 @@ jobs:
           name: package-test-${{ github.run_id }}
           path: |
             release-artifacts/figma-drop-${{ steps.version.outputs.version }}-mac-arm64-dry-run.dmg
+            release-artifacts/figma-drop-${{ steps.version.outputs.version }}-mac-arm64-dry-run.zip
             release-artifacts/figma-drop-figma-plugin-${{ steps.version.outputs.version }}-dry-run.zip
             release-artifacts/SHA256SUMS-dry-run.txt
             release-artifacts/release-plan.json

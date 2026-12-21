@@ -19,12 +19,22 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { buildDmg, dmgbuildMissingReason } from './dmg.mjs';
-import { checksumsText, describeArtifact, verifyDesktopDmg } from './release-package.mjs';
+import {
+  checksumsText,
+  describeArtifact,
+  verifyDesktopDmg,
+  verifyUpdateZip,
+  zipApp,
+} from './release-package.mjs';
 import { entitlementProblems, readEntitlements } from './signing.mjs';
 
 const repoDir = fileURLToPath(new URL('..', import.meta.url));
 const VERSION = '1.2.3';
 const hasCompiler = () => spawnSync('cc', ['--version'], { stdio: 'ignore' }).status === 0;
+const skipZip =
+  process.platform !== 'darwin'
+    ? 'The app is zipped on macOS only.'
+    : !hasCompiler() && 'cc is missing.';
 const skip =
   process.platform !== 'darwin'
     ? 'DMGs are built on macOS only.'
@@ -159,7 +169,7 @@ describe('ad-hoc DMG from a synthetic app', { skip }, () => {
       'Applications symlink target = /Applications',
       'hdiutil verify passes',
       'DMG carries no code signature',
-      'signing mode of the app in the DMG = ad-hoc',
+      'signing mode of the app = ad-hoc',
     ]) {
       assert.ok(checks.includes(label), label);
     }
@@ -252,5 +262,71 @@ describe('ad-hoc DMG from a synthetic app', { skip }, () => {
         }),
       /Applications symlink target = \/Applications failed\. Got "\/tmp"/,
     );
+  });
+});
+
+describe('update zip from a synthetic app', { skip: skipZip }, () => {
+  let dir;
+  let fixture;
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), 'figma-drop-zip-'));
+    fixture = makeFixture(dir);
+  });
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const verify = (zip) =>
+    verifyUpdateZip(zip, { version: VERSION, signing: 'ad-hoc', buildDir: fixture.buildDir });
+  function stagedZip(name, change, dittoFlags = ['--norsrc']) {
+    const source = join(dir, `${name}-source`);
+    mkdirSync(source);
+    execFileSync('ditto', [fixture.app, join(source, 'figma-drop.app')]);
+    change(source);
+    const zip = join(dir, `${name}.zip`);
+    execFileSync('ditto', ['-c', '-k', ...dittoFlags, source, zip]);
+    return zip;
+  }
+
+  test('holds only the app, which passes the release checks', () => {
+    const zip = join(dir, `figma-drop-${VERSION}-mac-arm64-unsigned-dry-run.zip`);
+    zipApp(fixture.app, zip);
+    const checks = verify(zip);
+    for (const label of [
+      'zip holds no AppleDouble or Finder metadata entries',
+      'every zip entry is inside figma-drop.app',
+      'extracted top-level entries = figma-drop.app',
+      'codesign --verify --deep --strict passes',
+      'signing mode of the app = ad-hoc',
+    ]) {
+      assert.ok(checks.includes(label), label);
+    }
+  });
+
+  test('verification rejects a file beside the app', () => {
+    const zip = stagedZip('extra', (source) => writeFileSync(join(source, 'extra.txt'), 'x'));
+    assert.throws(() => verify(zip), /every zip entry is inside figma-drop\.app failed/);
+  });
+
+  test('verification rejects sequestered extended attributes', () => {
+    const zip = stagedZip(
+      'xattr',
+      (source) =>
+        execFileSync('xattr', [
+          '-w',
+          'com.example.probe',
+          'x',
+          join(source, 'figma-drop.app/Contents/Info.plist'),
+        ]),
+      ['--sequesterRsrc'],
+    );
+    assert.throws(() => verify(zip), /no AppleDouble or Finder metadata entries failed/);
+  });
+
+  test('verification rejects an ad-hoc app that names an update feed', () => {
+    const zip = stagedZip('feed', (source) => {
+      const path = join(source, 'figma-drop.app/Contents/Resources/app/package.json');
+      const figmaDropRelease = { channel: 'stable', updateUrl: 'https://downloads.example.test' };
+      writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path)), figmaDropRelease }));
+    });
+    assert.throws(() => verify(zip), /figmaDropRelease is .* in a ad-hoc app/);
   });
 });

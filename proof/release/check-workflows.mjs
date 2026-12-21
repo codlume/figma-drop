@@ -52,9 +52,29 @@ assert.deepEqual(rel.permissions, { contents: 'read' }, 'release top-level is re
 const secretReaders = Object.entries(rel.jobs)
   .filter(([, job]) => JSON.stringify(job).includes('secrets.'))
   .map(([id]) => id);
-assert.deepEqual(secretReaders, ['build'], 'only build reads secrets');
+assert.deepEqual(secretReaders, ['build', 'publish'], 'only build and publish read secrets');
 for (const [id, job] of Object.entries(rel.jobs))
-  assert(!('environment' in job), `release job ${id} names no environment`);
+  if (id !== 'publish') assert(!('environment' in job), `release job ${id} names no environment`);
+const publish = rel.jobs.publish;
+assert.equal(publish.environment, 'release', 'publish reads the release environment');
+assert.deepEqual(publish.needs, ['release-please', 'upload'], 'publish runs after upload');
+assert.deepEqual(publish.permissions, { contents: 'read' }, 'publish is read-only');
+assert.deepEqual(
+  publish.concurrency,
+  { group: 'release-publish-stable-mac-arm64', 'cancel-in-progress': false },
+  'publishes queue and never cancel each other',
+);
+const publishSecretSteps = publish.steps.filter((s) => JSON.stringify(s).includes('secrets.'));
+assert.equal(publishSecretSteps.length, 1, 'only one publish step sees secrets');
+assert.deepEqual(
+  Object.values(publishSecretSteps[0].env).filter((value) => value.includes('secrets.')),
+  ['${{ secrets.R2_ACCESS_KEY_ID }}', '${{ secrets.R2_SECRET_ACCESS_KEY }}'],
+  'the publish step sees exactly the two R2 secrets',
+);
+assert(
+  publishSecretSteps[0].run.includes('node scripts/release-publish.mjs'),
+  'the R2 secrets reach only release-publish.mjs',
+);
 const build = rel.jobs.build;
 assert.equal(build.uses, './.github/workflows/package-macos.yml', 'build calls package-macos.yml');
 assert.deepEqual(build.permissions, { contents: 'read' }, 'build calls it with contents: read');
@@ -189,10 +209,11 @@ assert.deepEqual(
   lines(releaseUpload.with.path),
   [
     `release-artifacts/figma-drop-${v}-mac-arm64.dmg`,
+    `release-artifacts/figma-drop-${v}-mac-arm64.zip`,
     `release-artifacts/figma-drop-figma-plugin-${v}.zip`,
     'release-artifacts/SHA256SUMS.txt',
   ],
-  'release artifact holds exactly the DMG, plugin zip, and SHA256SUMS.txt',
+  'release artifact holds exactly the DMG, update zip, plugin zip, and SHA256SUMS.txt',
 );
 assert.equal(releaseUpload.with['retention-days'], 7, 'the release artifact lasts 7 days');
 const notaryUpload = uploadOf('notary-logs-${{ inputs.tag }}');
@@ -204,12 +225,13 @@ assert.deepEqual(
   lines(testUpload.with.path),
   [
     `release-artifacts/figma-drop-${v}-mac-arm64-dry-run.dmg`,
+    `release-artifacts/figma-drop-${v}-mac-arm64-dry-run.zip`,
     `release-artifacts/figma-drop-figma-plugin-${v}-dry-run.zip`,
     'release-artifacts/SHA256SUMS-dry-run.txt',
     'release-artifacts/release-plan.json',
     'release-artifacts/notary/',
   ],
-  'package test artifact holds the dry-run DMG, zip, sums, plan, and notary logs',
+  'package test artifact holds the dry-run DMG, update zip, plugin zip, sums, plan, and notary logs',
 );
 assert(testUpload.with['retention-days'] <= 3, 'the package test artifact expires within 3 days');
 assert.equal(uploads.length, 3, 'package uploads only those three artifacts');
@@ -294,7 +316,10 @@ assert.equal(readFileSync(body, 'utf8'), once, 'second run leaves the body uncha
 assert.equal(once.split('<!-- figma-drop-install-notice -->').length, 2, 'marker appears once');
 assert(once.startsWith('## Changelog'), 'original notes kept');
 assert(once.includes('`figma-drop-1.2.3-mac-arm64.dmg`'), 'notice names the DMG');
-assert(!once.includes('mac-arm64.zip'), 'notice no longer names a desktop zip');
+assert(
+  /`figma-drop-1\.2\.3-mac-arm64\.zip` holds the same app for the in-app updater/.test(once),
+  'notice says the desktop zip is for the in-app updater',
+);
 assert(
   /Open it, drag `figma-drop` to Applications, and eject/.test(once),
   'notice says to open the DMG, drag figma-drop to Applications, and eject',

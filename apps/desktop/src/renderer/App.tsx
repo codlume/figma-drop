@@ -25,9 +25,11 @@ import { StateScreen } from './StateScreen.tsx';
 import './style.css';
 import { color, font, space } from './tokens.stylex.ts';
 import { Button, DragStrip } from './ui.tsx';
+import { UpdateBanner } from './UpdateBanner.tsx';
 import { useLibrary, type LibraryState } from './useLibrary.ts';
 import { useReceiver } from './useReceiver.ts';
 import { useRevisionActions, type ActionState } from './useRevisionActions.ts';
+import { useUpdates } from './useUpdates.ts';
 
 const NARROW = '@media (max-width: 960px)';
 
@@ -124,6 +126,7 @@ function usePendingFocus(
 function Library({ bridge }: { readonly bridge: FigmaDropApi }) {
   const library = useLibrary(bridge);
   const receiver = useReceiver(bridge);
+  const updates = useUpdates(bridge);
   const actions = useRevisionActions(bridge, { onStale: library.refresh });
   const [selection, setSelection] = useState<Selection | null>(null);
   const [titleFocusRequest, setTitleFocusRequest] = useState(0);
@@ -248,6 +251,7 @@ function Library({ bridge }: { readonly bridge: FigmaDropApi }) {
       <SidebarShell list={renderList()} receiver={<ReceiverControl receiver={receiver} />} />
       <main ref={mainRef} {...stylex.props(styles.main)} aria-label="Exports" tabIndex={-1}>
         <DragStrip />
+        <UpdateBanner updates={updates} returnFocus={() => mainRef.current?.focus()} />
         {renderMain()}
       </main>
       {detail !== null && (

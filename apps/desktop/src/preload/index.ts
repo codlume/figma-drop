@@ -27,6 +27,13 @@ const api: FigmaDropApi = {
     onStatus: (listener) => subscribe(IPC.receiverStatusChanged, listener),
     setEnabled: (enabled) => ipcRenderer.invoke(IPC.receiverSetEnabled, enabled),
   },
+  updates: {
+    getStatus: () => ipcRenderer.invoke(IPC.updateStatus),
+    onStatus: (listener) => subscribe(IPC.updateStatusChanged, listener),
+    check: () => ipcRenderer.invoke(IPC.updateCheck),
+    download: () => ipcRenderer.invoke(IPC.updateDownload),
+    install: () => ipcRenderer.invoke(IPC.updateInstall),
+  },
   app: {
     onFocusExport(listener) {
       focusListeners.add(listener);

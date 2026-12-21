@@ -22,7 +22,7 @@ const mutations = {
   ],
   'build inherits every secret': [
     'release.yml',
-    'only build reads secrets',
+    'only build and publish read secrets',
     (t) =>
       t.replace(/    secrets:\n(      \S+: \$\{\{ secrets\.\S+ \}\}\n)+/, '    secrets: inherit\n'),
   ],
@@ -56,7 +56,7 @@ const mutations = {
   ],
   'upload reads secrets': [
     'release.yml',
-    'only build reads secrets',
+    'only build and publish read secrets',
     (t) =>
       t.replace(
         '      GH_TOKEN: ${{ github.token }}\n',
@@ -236,8 +236,8 @@ const mutations = {
     'secrets only in the credential step env',
     (t) =>
       t.replace(
-        '        run: node scripts/package-local.mjs\n',
-        '        env:\n          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}\n        run: node scripts/package-local.mjs\n',
+        '          FIGMA_DROP_UPDATE_URL: ${{ vars.RELEASE_BASE_URL }}\n',
+        '          FIGMA_DROP_UPDATE_URL: ${{ vars.RELEASE_BASE_URL }}\n          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}\n',
       ),
   ],
   'credential step drops a secret': [
@@ -313,9 +313,56 @@ const mutations = {
     'a tag runs release mode',
     (t) => t.replace('if [ -n "${TAG}" ]; then', 'if false; then'),
   ],
+  'publish loses its environment': [
+    'release.yml',
+    'publish reads the release environment',
+    (t) =>
+      t.replace('    timeout-minutes: 30\n    environment: release\n', '    timeout-minutes: 30\n'),
+  ],
+  'publish runs before upload': [
+    'release.yml',
+    'publish runs after upload',
+    (t) => t.replace('needs: [release-please, upload]', 'needs: [release-please, build]'),
+  ],
+  'publish gains write': [
+    'release.yml',
+    'publish is read-only',
+    (t) =>
+      t.replace(
+        '    environment: release\n    permissions:\n      contents: read\n',
+        '    environment: release\n    permissions:\n      contents: write\n',
+      ),
+  ],
+  'publishes cancel each other': [
+    'release.yml',
+    'publishes queue and never cancel each other',
+    (t) =>
+      t.replace(
+        '      cancel-in-progress: false\n    env:\n      TAG',
+        '      cancel-in-progress: true\n    env:\n      TAG',
+      ),
+  ],
+  'publish step sees a signing secret': [
+    'release.yml',
+    'the publish step sees exactly the two R2 secrets',
+    (t) =>
+      t.replace(
+        '          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}\n',
+        '          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}\n          APPLE_ID: ${{ secrets.APPLE_ID }}\n',
+      ),
+  ],
+  'notes step sees an R2 secret': [
+    'release.yml',
+    'only one publish step sees secrets',
+    (t) =>
+      t.replace(
+        '          GH_REPO: ${{ github.repository }}\n        run: gh release view',
+        '          GH_REPO: ${{ github.repository }}\n          KEY: ${{ secrets.R2_ACCESS_KEY_ID }}\n        run: gh release view',
+      ),
+  ],
   'release artifact carries notary logs': [
     'package-macos.yml',
-    'release artifact holds exactly the DMG, plugin zip, and SHA256SUMS.txt',
+    'release artifact holds exactly the DMG, update zip, plugin zip, and SHA256SUMS.txt',
     (t) =>
       t.replace(
         '            release-artifacts/SHA256SUMS.txt\n',
@@ -324,7 +371,7 @@ const mutations = {
   ],
   'release artifact takes every file': [
     'package-macos.yml',
-    'release artifact holds exactly the DMG, plugin zip, and SHA256SUMS.txt',
+    'release artifact holds exactly the DMG, update zip, plugin zip, and SHA256SUMS.txt',
     (t) =>
       t.replace(
         '            release-artifacts/figma-drop-${{ steps.version.outputs.version }}-mac-arm64.dmg\n',

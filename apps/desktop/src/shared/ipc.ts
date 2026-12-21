@@ -7,6 +7,7 @@ import type {
   SnapshotSource,
 } from './library';
 import type { ReceiverStatus } from './receiver';
+import type { UpdateStatus } from './update';
 
 export type Unsubscribe = () => void;
 
@@ -24,6 +25,13 @@ export interface FigmaDropApi {
     getStatus(): Promise<ReceiverStatus>;
     onStatus(listener: (status: ReceiverStatus) => void): Unsubscribe;
     setEnabled(enabled: boolean): Promise<ReceiverStatus>;
+  };
+  updates: {
+    getStatus(): Promise<UpdateStatus>;
+    onStatus(listener: (status: UpdateStatus) => void): Unsubscribe;
+    check(): Promise<UpdateStatus>;
+    download(): Promise<UpdateStatus>;
+    install(): Promise<UpdateStatus>;
   };
   app: {
     onFocusExport(listener: (target: FocusTarget) => void): Unsubscribe;
@@ -46,5 +54,10 @@ export const IPC = {
   receiverStatus: 'receiver:status',
   receiverStatusChanged: 'receiver:status-changed',
   receiverSetEnabled: 'receiver:set-enabled',
+  updateStatus: 'update:status',
+  updateStatusChanged: 'update:status-changed',
+  updateCheck: 'update:check',
+  updateDownload: 'update:download',
+  updateInstall: 'update:install',
   appFocusExport: 'app:focus-export',
 } as const;

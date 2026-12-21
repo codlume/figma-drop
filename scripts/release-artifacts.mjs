@@ -76,11 +76,35 @@ export function dmgSigning(appSigning, env) {
 
 export function artifactNames(version, mode, signing) {
   const suffix = mode.kind === 'dry-run' ? '-dry-run' : '';
+  const app = `figma-drop-${version}-mac-arm64${SIGNING_MODES[signing].assetSuffix}${suffix}`;
   return {
-    desktop: `figma-drop-${version}-mac-arm64${SIGNING_MODES[signing].assetSuffix}${suffix}.dmg`,
+    desktop: `${app}.dmg`,
+    update: `${app}.zip`,
     plugin: `figma-drop-figma-plugin-${version}${suffix}.zip`,
     checksums: `SHA256SUMS${suffix}.txt`,
   };
+}
+
+export const UPDATE_CHANNEL = 'stable';
+export const UPDATE_URL_VARIABLE = 'FIGMA_DROP_UPDATE_URL';
+export const UPDATE_FEED_KEY = `channels/${UPDATE_CHANNEL}/mac-arm64/releases.json`;
+export const updateZipKey = (version) =>
+  `releases/${version}/mac-arm64/${artifactNames(version, { kind: 'release' }, 'developer-id').update}`;
+
+export function updateBaseUrl(value) {
+  const url = URL.parse(value);
+  // A bare `?` or `#` leaves `search` and `hash` empty, so the raw value is checked too.
+  if (!url || url.protocol !== 'https:' || url.username || url.password || /[?#]/.test(value)) {
+    throw new Error(
+      `The update URL ${JSON.stringify(value)} must be an https URL with no user name, password, query, or fragment.`,
+    );
+  }
+  return url.href.replace(/\/+$/, '');
+}
+
+export function releaseMetadata(signingMode, updateUrl) {
+  if (!updateUrl || signingMode !== 'developer-id') return null;
+  return { channel: UPDATE_CHANNEL, updateUrl: updateBaseUrl(updateUrl) };
 }
 
 // Notary logs are evidence for a Developer ID build. They are not release assets, so they are

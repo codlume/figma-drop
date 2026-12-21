@@ -7,8 +7,10 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import type { Library, ReceiverController } from '../shared/integration.ts';
 import { IPC } from '../shared/ipc.ts';
 import type { ReceiverStatus } from '../shared/receiver.ts';
+import type { UpdateStatus } from '../shared/update.ts';
 import { createCommands, type DesktopActions } from './commands.ts';
 import { createReceiverSwitch, type ReceiverSwitch } from './receiver-switch.ts';
+import type { Updater } from './updates.ts';
 
 const REVISION = 'revision-1';
 const BUNDLE = '/library/bundle';
@@ -39,11 +41,20 @@ const receiver = {
   setEnabled: vi.fn(async () => ({ state: 'off' })),
 } as unknown as ReceiverSwitch;
 
+const CHECKING: UpdateStatus = { state: 'checking', origin: 'user' };
+
+const updater = {
+  status: () => ({ state: 'idle' }),
+  check: vi.fn(async () => CHECKING),
+  download: vi.fn(async () => ({ state: 'idle' })),
+  install: vi.fn(async () => ({ state: 'idle' })),
+} as unknown as Updater;
+
 describe('with the library', () => {
   it('returns the library snapshot', async () => {
     const snapshot = { state: 'ready', projects: [], unidentified: [] } as const;
     const library = fakeLibrary({ getSnapshot: vi.fn(async () => snapshot) });
-    const commands = createCommands({ library, receiver, desktop: fakeDesktop() });
+    const commands = createCommands({ library, receiver, updater, desktop: fakeDesktop() });
     expect(await commands[IPC.librarySnapshot]('memory')).toBe(snapshot);
   });
 
@@ -59,6 +70,7 @@ describe('with the library', () => {
     const commands = createCommands({
       library: fakeLibrary({ getSnapshot }),
       receiver,
+      updater,
       desktop: fakeDesktop(),
     });
     await commands[IPC.librarySnapshot](asked);
@@ -67,14 +79,14 @@ describe('with the library', () => {
 
   it('reveals the path the library names', async () => {
     const desktop = fakeDesktop();
-    const commands = createCommands({ library: fakeLibrary(), receiver, desktop });
+    const commands = createCommands({ library: fakeLibrary(), receiver, updater, desktop });
     expect(await commands[IPC.libraryReveal](REVISION)).toEqual({ ok: true });
     expect(desktop.showInFolder).toHaveBeenCalledWith(BUNDLE);
   });
 
   it('copies the path the library names', async () => {
     const desktop = fakeDesktop();
-    const commands = createCommands({ library: fakeLibrary(), receiver, desktop });
+    const commands = createCommands({ library: fakeLibrary(), receiver, updater, desktop });
     expect(await commands[IPC.libraryCopyPath](REVISION)).toEqual({ ok: true });
     expect(desktop.copyText).toHaveBeenCalledWith(BUNDLE);
   });
@@ -83,14 +95,14 @@ describe('with the library', () => {
     const desktop = fakeDesktop();
     const error = { ok: false, code: 'damaged', message: 'Damaged.' } as const;
     const library = fakeLibrary({ bundlePath: async () => error });
-    const commands = createCommands({ library, receiver, desktop });
+    const commands = createCommands({ library, receiver, updater, desktop });
     expect(await commands[IPC.libraryReveal](REVISION)).toEqual(error);
     expect(desktop.showInFolder).not.toHaveBeenCalled();
   });
 
   it('copies to the chosen folder', async () => {
     const library = fakeLibrary();
-    const commands = createCommands({ library, receiver, desktop: fakeDesktop() });
+    const commands = createCommands({ library, receiver, updater, desktop: fakeDesktop() });
     expect(await commands[IPC.libraryCopyToFolder](REVISION)).toEqual({
       ok: true,
       status: 'copied',
@@ -100,7 +112,7 @@ describe('with the library', () => {
 
   it('reports a cancelled picker and copies nothing', async () => {
     const library = fakeLibrary();
-    const commands = createCommands({ library, receiver, desktop: fakeDesktop(null) });
+    const commands = createCommands({ library, receiver, updater, desktop: fakeDesktop(null) });
     expect(await commands[IPC.libraryCopyToFolder](REVISION)).toEqual({
       ok: true,
       status: 'cancelled',
@@ -110,7 +122,7 @@ describe('with the library', () => {
 
   it('keeps accepting an id of any other shape', async () => {
     const library = fakeLibrary();
-    const commands = createCommands({ library, receiver, desktop: fakeDesktop() });
+    const commands = createCommands({ library, receiver, updater, desktop: fakeDesktop() });
     expect(await commands[IPC.libraryTrash]('rev 1 é.2')).toEqual({ ok: true });
     expect(library.trash).toHaveBeenCalledWith('rev 1 é.2');
   });
@@ -129,7 +141,7 @@ describe('with the library', () => {
     ['../../etc'],
   ])('answers not-found for the id %j without asking the library', async (revisionId) => {
     const library = fakeLibrary();
-    const commands = createCommands({ library, receiver, desktop: fakeDesktop() });
+    const commands = createCommands({ library, receiver, updater, desktop: fakeDesktop() });
     expect(await commands[IPC.libraryTrash](revisionId)).toMatchObject({
       ok: false,
       code: 'not-found',
@@ -139,7 +151,12 @@ describe('with the library', () => {
 });
 
 describe('receiver commands', () => {
-  const commands = createCommands({ library: fakeLibrary(), receiver, desktop: fakeDesktop() });
+  const commands = createCommands({
+    library: fakeLibrary(),
+    receiver,
+    updater,
+    desktop: fakeDesktop(),
+  });
 
   it('reads the status', async () => {
     expect(await commands[IPC.receiverStatus]()).toEqual({ state: 'off' });
@@ -152,6 +169,34 @@ describe('receiver commands', () => {
 
   it.each([['true'], [1], [null], [undefined]])('rejects %j', async (value) => {
     await expect(commands[IPC.receiverSetEnabled](value)).rejects.toThrow(TypeError);
+  });
+});
+
+describe('update commands', () => {
+  const commands = createCommands({
+    library: fakeLibrary(),
+    receiver,
+    updater,
+    desktop: fakeDesktop(),
+  });
+  const unchecked = commands as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+
+  it('reads the status', async () => {
+    expect(await commands[IPC.updateStatus]()).toEqual({ state: 'idle' });
+  });
+
+  it('checks as the user, whatever the window sends', async () => {
+    expect(await unchecked[IPC.updateCheck]?.('startup')).toEqual(CHECKING);
+    expect(updater.check).toHaveBeenCalledWith('user');
+    expect(updater.check).not.toHaveBeenCalledWith('startup');
+  });
+
+  it.each([
+    [IPC.updateDownload, 'download'],
+    [IPC.updateInstall, 'install'],
+  ] as const)('passes %s to the updater with no arguments', async (channel, method) => {
+    await unchecked[channel]?.({ url: 'https://elsewhere.invalid' });
+    expect(updater[method]).toHaveBeenCalledWith();
   });
 });
 
@@ -194,6 +239,7 @@ describe('push and reply through the real switch', () => {
     const commands = createCommands({
       library: fakeLibrary(),
       receiver: realReceiver,
+      updater,
       desktop: fakeDesktop(),
     });
     // Reads the pushes at the moment the reply resolves, not once every toggle has ended.
